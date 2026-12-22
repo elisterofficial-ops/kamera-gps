@@ -2,7 +2,7 @@
 // App tidak menulis teks report: pengguna taip ikut format yang ditetapkan.
 
 import { $, h, toast, tanya, pilih, debounce, kongsi, pilihFail, keGaleri, iOS } from './ui.js';
-import { db, bukaGambar, importFail, tungguTulis } from './simpanan.js';
+import { db, bukaGambar, importFail, kumpulanBaru, tungguTulis } from './simpanan.js';
 import { lukisReport, gambarKecil, keBlob } from './imej.js';
 import { tarikhCop, namaFail } from './format.js';
 import { tray, setTray, teksDraf, gps, gpsSegar, tetapan } from './keadaan.js';
@@ -155,9 +155,10 @@ $('#r-dari-galeri').addEventListener('click', async () => {
   const lalai = { peta: tetapan.peta, saiz: tetapan.saiz, cop: true };
   const ganti = gpsSegar() ? { lat: gps.lat, lon: gps.lon, alamat: gps.alamat } : null;
   let tiadaGps = 0;
-  for (const f of fail.slice(0, ruang)) {
+  const kump = kumpulanBaru(fail.length);
+  for (const [i, f] of fail.slice(0, ruang).entries()) {
     try {
-      const it = await importFail(f, lalai, ganti);
+      const it = await importFail(f, lalai, ganti, kump[i]);
       if (it.notaImport?.some((n) => n !== 'masa')) tiadaGps++;
       item.push(it);
     } catch (e) {

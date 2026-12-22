@@ -3,7 +3,7 @@
 import { cariAlamat, alamatCache } from './alamat.js';
 import { jarakMeter } from './format.js';
 
-export const VERSI = '1.3.0';
+export const VERSI = '1.3.1';
 
 // ---------- Tetapan ----------
 const LALAI = { selepas: 'terus', peta: true, saiz: 1 };
@@ -113,6 +113,7 @@ export function ikutTetap(data) {
   data.alamat = [...(lokasiTetap.alamat || [])];
   data.ketepatan = null;
   data.disalin = true;
+  delete data.ditanda;
   return data;
 }
 

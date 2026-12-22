@@ -10,7 +10,7 @@ import {
 import {
   mulaKamera, hentiKamera, tukarKamera, togolLampu, tangkap, dataSemasa, lukisLapisan, kameraHidup, mintaIzinGerak,
 } from './kamera.js';
-import { db, gambarBaru, simpanKeGaleri, janaPenuh, tandaDisimpan, importFail } from './simpanan.js';
+import { db, gambarBaru, simpanKeGaleri, janaPenuh, tandaDisimpan, importFail, kumpulanBaru } from './simpanan.js';
 import { editGiliran } from './edit.js';
 import { koordinatCop } from './format.js';
 import './gambar.js';
@@ -200,9 +200,10 @@ $('#b-galeri').addEventListener('click', async () => {
   const lalai = { peta: tetapan.peta, saiz: tetapan.saiz, cop: true };
   const ganti = gpsSegar() ? { lat: gps.lat, lon: gps.lon, alamat: gps.alamat } : null;
   const ids = [];
-  for (const f of fail) {
+  const kump = kumpulanBaru(fail.length);
+  for (const [i, f] of fail.entries()) {
     try {
-      const it = await importFail(f, lalai, ganti);
+      const it = await importFail(f, lalai, ganti, kump[i]);
       ids.push(it.id);
       togolTray(it.id, true);
     } catch (e) {

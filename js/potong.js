@@ -173,6 +173,7 @@ $('#k-siap').addEventListener('click', async () => {
   const tiadaPotong = nisbah === 'asal' && zum <= 1.001;
   item.data.potong = tiadaPotong ? null : { ...k, nisbah, zum };
   delete item.data.potongSalin;
+  item.data.potongTanda = true; // dipotong sendiri
   baruDipotong = item.id;
   await kemasGambar(item);
   balik();

@@ -1,7 +1,7 @@
 // Skrin Edit cop: semua maklumat cop boleh diubah selepas gambar diambil.
 
 import { $, $$, h, toast, tanya, debounce, TETAPAN_IZIN } from './ui.js';
-import { db, bukaGambar, kemasGambar, simpanKeGaleri, lupakan, tungguTulis } from './simpanan.js';
+import { db, bukaGambar, kemasGambar, simpanKeGaleri, kumpulanUntuk, lupakan, tungguTulis } from './simpanan.js';
 import { gambarBercop } from './imej.js';
 import { keInputMasa, dariInputMasa, tarikhCop } from './format.js';
 import { cariAlamat } from './alamat.js';
@@ -25,10 +25,15 @@ let giliran = [];
 let versi = 0;
 let berubah = false;
 let alamatDisentuh = false; // alamat ditaip/dikosongkan sendiri oleh pengguna
-// Salin ke gambar seterusnya dalam giliran. null = belum dipilih; hidup sendiri bila masa/potongan diubah.
+// Salin ke gambar seterusnya dalam set yang sama. null = belum dipilih; hidup sendiri bila masa/potongan diubah.
 let ikutMasa = null, ikutPotong = null;
-let perlu = {}; // yang berubah dan belum disalin: { lokasi, masa, potong }
-let idSalin = []; // gambar dalam giliran yang dah ikut lokasi tetap
+let idIkut = ''; // gambar yang pilihan di atas dibuat untuknya (di luar giliran)
+let pengikut = []; // gambar selepas gambar ini dalam set yang sama: [{ id, data }]
+// Yang berubah dan belum disalin: { lokasi, masa, potong }.
+// 'sambung' = berhenti pada gambar yang dah diubah sendiri; 'semua' = pengguna tekan suis.
+let perlu = {};
+let bilSalin = 0; // bilangan gambar yang ikut dikemas kini (untuk mesej)
+let idSalin = []; // gambar dalam set yang dah ikut lokasi tetap
 let kerjaSalin = Promise.resolve();
 
 /** Buka beberapa gambar satu persatu (contohnya selepas import dari galeri). */
@@ -42,11 +47,16 @@ function mulaGiliran(ids) {
   ikutMasa = null; ikutPotong = null; perlu = {};
 }
 
-/** Masih ada gambar selepas gambar ini dalam giliran? */
-const adaLagi = () => {
-  const pos = giliran.indexOf(item?.id);
-  return pos >= 0 && pos < giliran.length - 1;
-};
+/** Gambar selepas gambar ini dalam set yang dipilih serentak (masih ada dalam app). */
+async function cariPengikut(it) {
+  const ids = await kumpulanUntuk(it);
+  const semua = await Promise.all(ids.slice(ids.indexOf(it.id) + 1).map((id) => db.ambil('gambar', id)));
+  return semua.filter(Boolean).map(({ id, data }) => ({ id, data }));
+}
+
+/** Suis hidup kalau dipilih, atau kalau gambar seterusnya memang dah ikut gambar ini. */
+const suisMasa = () => ikutMasa ?? !!pengikut[0]?.data.masaSalin;
+const suisPotong = () => ikutPotong ?? !!pengikut[0]?.data.potongSalin;
 
 const nombor = (v) => {
   const n = parseFloat(String(v).trim().replace(',', '.'));
@@ -74,18 +84,18 @@ function isiBorang() {
   const pos = giliran.indexOf(item.id);
   const adaGiliran = pos >= 0 && giliran.length > 1;
   $('#e-giliran').textContent = adaGiliran ? `(${pos + 1}/${giliran.length})` : '';
-  $('#e-lagi').textContent = adaLagi() ? 'Seterusnya' : 'Siap';
-  $('#e-ikut-masa-baris').hidden = !adaLagi();
-  $('#e-ikut-masa').checked = ikutMasa === true;
-  $('#e-ikut-potong-baris').hidden = !adaLagi() || !d.potong;
-  $('#e-ikut-potong').checked = ikutPotong === true;
+  $('#e-lagi').textContent = adaGiliran && pos < giliran.length - 1 ? 'Seterusnya' : 'Siap';
+  $('#e-ikut-masa-baris').hidden = !pengikut.length;
+  $('#e-ikut-masa').checked = suisMasa();
+  $('#e-ikut-potong-baris').hidden = !pengikut.length || !d.potong;
+  $('#e-ikut-potong').checked = suisPotong();
 }
 
 function kemasNota() {
   const d = item.data;
   const nota = [];
   const ni = item.notaImport || [];
-  const ikut = [d.disalin && 'lokasi', d.masaSalin && `masa (+${JARAK_SAAT} saat)`, d.potongSalin && 'potongan'].filter(Boolean);
+  const ikut = [d.disalin && 'lokasi', d.masaSalin && `tarikh dan masa (+${JARAK_SAAT} saat)`, d.potongSalin && 'potongan'].filter(Boolean);
   if (ikut.length) nota.push(`Ikut gambar sebelum: ${ikut.join(', ')}.`);
   if (d.disalin || d.ditanda) { /* lokasi dah ditetapkan sendiri */ } else if (ni.includes('lokasi')) nota.push('Gambar ini tiada GPS. Lokasi semasa telefon digunakan, tukar kalau perlu.');
   else if (ni.includes('tiada-lokasi')) nota.push('Gambar ini tiada GPS. Tekan "Pilih atas peta" untuk letak lokasi.');
@@ -149,8 +159,9 @@ function ubah() {
   if (Math.floor(d.masa / 1000) !== saatDulu) {
     delete d.masaSalin;
     d.masaTanda = true;
-    if (adaLagi() && ikutMasa !== false) {
-      ikutMasa = true; perlu.masa = true;
+    // Gambar seterusnya terus ikut, kecuali suis dimatikan atau masanya dah diubah sendiri.
+    if (pengikut.length && ikutMasa !== false && !pengikut[0].data.masaTanda) {
+      ikutMasa = true; perlu.masa ||= 'sambung';
       $('#e-ikut-masa').checked = true;
     }
   }
@@ -167,8 +178,9 @@ function simpanTetap() {
   let alamat = d.alamat;
   // Alamat kosong tapi bukan dikosongkan oleh pengguna: tandakan "belum dapat" supaya dicari kemudian.
   if (!alamat.length && !alamatDisentuh) alamat = samaTetap(d.lat, d.lon) ? lokasiTetap.alamat : null;
+  const dulu = JSON.stringify(lokasiTetap);
   setLokasiTetap(d.lat, d.lon, alamat);
-  perlu.lokasi = true;
+  if (JSON.stringify(lokasiTetap) !== dulu) perlu.lokasi ||= 'sambung';
 }
 
 const alamatBorang = () => ['#e-a1', '#e-a2', '#e-a3'].map((s) => $(s).value.trim()).filter(Boolean);
@@ -209,21 +221,27 @@ async function letakLokasi(lat, lon, alamatAda, { kekalAlamat = false } = {}) {
   }).catch(() => {});
 }
 
-/** Salin lokasi tetap, masa dan potongan gambar ini ke gambar seterusnya dalam giliran import. */
-function salinKeGiliran(ini) {
+/** Salin lokasi tetap, masa dan potongan gambar ini ke gambar seterusnya dalam set yang sama. */
+function salinKePengikut(ini) {
   const p = perlu;
   perlu = {};
-  const pos = giliran.indexOf(ini?.id);
-  const ids = pos >= 0 ? giliran.slice(pos + 1) : [];
+  const ids = ini ? pengikut.map((x) => x.id) : [];
   if (p.lokasi && !lokasiTetap) p.lokasi = false;
   if (!ids.length || !(p.lokasi || p.masa || p.potong)) return kerjaSalin;
   if (p.lokasi) idSalin = ids;
   const { masa, potong } = ini.data;
-  const denganMasa = ikutMasa === true && Number.isFinite(masa), denganPotong = ikutPotong === true;
+  const denganMasa = suisMasa() && Number.isFinite(masa), denganPotong = suisPotong();
   kerjaSalin = kerjaSalin.then(async () => {
+    await tungguTulis();
     for (const [i, id] of ids.entries()) {
       const it = await db.ambil('gambar', id);
       if (!it) continue;
+      // Berhenti pada gambar yang diubah sendiri; gambar selepasnya ikut gambar itu.
+      const d = it.data;
+      if (d.ditanda && p.lokasi !== 'semua') p.lokasi = false;
+      if (d.masaTanda && !(denganMasa && p.masa === 'semua')) p.masa = false;
+      if (d.potongTanda && !(denganPotong && p.potong === 'semua')) p.potong = false;
+      if (!p.lokasi && !p.masa && !p.potong) break;
       if (p.lokasi) {
         // Lokasi semasa telefon (gambar tanpa GPS) bukan lokasi asal gambar.
         const tanpaGps = it.notaImport?.includes('lokasi');
@@ -233,6 +251,7 @@ function salinKeGiliran(ini) {
       if (p.masa) salinMasa(it.data, denganMasa ? masa + JARAK_SAAT * 1000 * (i + 1) : null);
       if (p.potong) await salinPotong(it, denganPotong ? potong : null).catch(() => {});
       await kemasGambar(it);
+      bilSalin = Math.max(bilSalin, i + 1);
     }
   }).catch(() => {});
   return kerjaSalin;
@@ -244,6 +263,7 @@ function salinMasa(d, masa) {
     if (d.masaAsal === undefined) d.masaAsal = d.masa;
     d.masa = masa;
     d.masaSalin = true;
+    delete d.masaTanda;
   } else if (d.masaSalin) {
     d.masa = d.masaAsal;
     delete d.masaSalin;
@@ -257,17 +277,29 @@ async function salinPotong(it, potong) {
     const g = await bukaGambar(it, 640, false);
     it.data.potong = potonganUntuk(potong, g.width, g.height);
     it.data.potongSalin = true;
+    delete it.data.potongTanda;
   } else if (it.data.potongSalin) {
     it.data.potong = null;
     delete it.data.potongSalin;
   }
 }
 
+/** Ambil tarikh/masa terakhir dari borang (pemilih iPhone kadang-kadang lambat beri isyarat). */
+function kutipMasa() {
+  if (!item) return;
+  const m = dariInputMasa($('#e-masa').value);
+  if (!Number.isFinite(m)) return;
+  const saat = Math.floor(m / 60000) * 60 + (+$('#e-saat').value || 0);
+  if (saat !== Math.floor(item.data.masa / 1000)) ubah();
+}
+
 async function seterusnya() {
+  kutipMasa();
   await simpanSekarang();
-  await salinKeGiliran(item);
+  await salinKePengikut(item);
   const pos = giliran.indexOf(item?.id);
   if (pos >= 0 && pos < giliran.length - 1) {
+    bilSalin = 0;
     pergi(`#edit/${giliran[pos + 1]}`, { ganti: true });
   } else {
     giliran = [];
@@ -277,15 +309,22 @@ async function seterusnya() {
 
 daftar('edit', {
   async buka([id]) {
-    item = null; sumber = null; berubah = false; alamatDisentuh = false;
+    item = null; sumber = null; berubah = false; alamatDisentuh = false; pengikut = [];
     await kerjaSalin;
     await tungguTulis();
     const it = id && await db.ambil('gambar', id);
     if (!it) { toast('Gambar tidak dijumpai.'); balik(); return; }
+    const ikut = await cariPengikut(it);
     item = it;
-    if (!giliran.includes(id)) mulaGiliran([]);
-    if (hasilPotong() === id && adaLagi() && ikutPotong !== false && (item.data.potong || ikutPotong)) {
-      ikutPotong = true; perlu.potong = true;
+    pengikut = ikut;
+    if (!giliran.includes(id)) {
+      giliran = [];
+      if (id !== idIkut) mulaGiliran([]);
+    }
+    idIkut = id;
+    if (hasilPotong() === id && pengikut.length && ikutPotong !== false && !pengikut[0].data.potongTanda
+      && (item.data.potong || suisPotong())) {
+      ikutPotong = true; perlu.potong ||= 'sambung';
     }
     isiBorang();
     const h = hasilLokasi();
@@ -307,15 +346,20 @@ daftar('edit', {
     }
   },
   async tutup() {
+    kutipMasa();
     await simpanSekarang();
-    await salinKeGiliran(item);
+    await salinKePengikut(item);
     item = null; sumber = null;
+    if (/^#(peta|potong)/.test(location.hash)) return; // akan balik semula ke sini
+    if (bilSalin && !giliran.length) toast(`${bilSalin} gambar lain dalam set ini ikut dikemas kini.`);
+    bilSalin = 0;
   },
 });
 
 // ---------- acara borang ----------
 ['#e-a1', '#e-a2', '#e-a3'].forEach((s) => $(s).addEventListener('input', () => { alamatDisentuh = true; }));
 ['#e-masa', '#e-saat', '#e-lat', '#e-lon', '#e-a1', '#e-a2', '#e-a3'].forEach((s) => $(s).addEventListener('input', ubah));
+$('#e-masa').addEventListener('change', kutipMasa);
 ['#e-cop', '#e-peta'].forEach((s) => $(s).addEventListener('change', ubah));
 $$('#e-saiz button').forEach((b) => b.addEventListener('click', () => {
   item.data.saiz = +b.dataset.saiz;
@@ -355,11 +399,12 @@ $('#e-tetap').addEventListener('change', (e) => {
     return;
   }
   simpanTetap();
+  perlu.lokasi = 'semua';
   toast('Gambar seterusnya ikut lokasi ini.');
 });
 
-$('#e-ikut-masa').addEventListener('change', (e) => { ikutMasa = e.target.checked; perlu.masa = true; });
-$('#e-ikut-potong').addEventListener('change', (e) => { ikutPotong = e.target.checked; perlu.potong = true; });
+$('#e-ikut-masa').addEventListener('change', (e) => { ikutMasa = e.target.checked; perlu.masa = 'semua'; });
+$('#e-ikut-potong').addEventListener('change', (e) => { ikutPotong = e.target.checked; perlu.potong = 'semua'; });
 
 $('#e-asal').addEventListener('click', () => {
   const a = item?.data.lokasiAsal;
@@ -400,6 +445,7 @@ $('#e-lagi').addEventListener('click', seterusnya);
 
 $('#e-potong').addEventListener('click', async () => {
   if (!item) return;
+  kutipMasa();
   bacaBorang();
   await simpanSekarang();
   pergi(`#potong/${item.id}`);
@@ -410,6 +456,7 @@ $('#e-simpan').addEventListener('click', async () => {
   const b = $('#e-simpan');
   b.disabled = true; b.textContent = 'Menyimpan…';
   try {
+    kutipMasa();
     bacaBorang();
     berubah = true;
     await simpanSekarang();

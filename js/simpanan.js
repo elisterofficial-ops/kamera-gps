@@ -124,12 +124,34 @@ export async function simpanKeGaleri(item, petaGanti = null) {
   return { adaPeta: j.adaPeta, hasil };
 }
 
+/** Id untuk n gambar yang dipilih serentak. Setiap gambar simpan senarai ini, ikut susunan. */
+export function kumpulanBaru(n) {
+  const kumpulan = Array.from({ length: n }, () => db.idBaru());
+  return kumpulan.map((id) => ({ id, kumpulan }));
+}
+
+/**
+ * Senarai id set gambar ini, ikut susunan. Gambar sebelum v1.3.1 tiada senarai:
+ * gambar galeri yang dimasukkan berturut-turut dianggap satu set.
+ */
+export async function kumpulanUntuk(it) {
+  if (it.kumpulan) return it.kumpulan;
+  if (it.sumber !== 'galeri') return [it.id];
+  const lama = (await db.semua('gambar')).filter((x) => x.sumber === 'galeri' && !x.kumpulan).reverse();
+  const rapat = (i) => lama[i + 1].dibuat - lama[i].dibuat <= 15000;
+  let a = lama.findIndex((x) => x.id === it.id), z = a;
+  while (a > 0 && rapat(a - 1)) a--;
+  while (z < lama.length - 1 && rapat(z)) z++;
+  return lama.slice(a, z + 1).map((x) => x.id);
+}
+
 /**
  * Import gambar dari galeri. Baca masa dan GPS dari EXIF kalau ada.
  * Kalau lokasi tetap dihidupkan, semua gambar ikut lokasi itu.
  * gantiLokasi: { lat, lon, alamat } untuk gambar tanpa GPS.
+ * tambahan: { id, kumpulan } dari kumpulanBaru().
  */
-export async function importFail(fail, lalai, gantiLokasi) {
+export async function importFail(fail, lalai, gantiLokasi, tambahan = {}) {
   const buf = await fail.arrayBuffer();
   const ex = bacaExif(buf);
   // Pastikan gambar boleh dibuka (HEIC tidak disokong Chrome).
@@ -157,7 +179,7 @@ export async function importFail(fail, lalai, gantiLokasi) {
   }
   const jenis = fail.type || 'image/jpeg';
   const asal = new Blob([buf], { type: jenis });
-  return gambarBaru(asal, data, 'galeri', { notaImport: nota });
+  return gambarBaru(asal, data, 'galeri', { notaImport: nota, ...tambahan });
 }
 
 export { db };
