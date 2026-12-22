@@ -30,7 +30,9 @@ function isiBorang() {
   const d = item.data;
   $('#e-cop').checked = d.cop !== false;
   $('#e-medan').hidden = d.cop === false;
-  $('#e-masa').value = Number.isFinite(d.masa) ? keInputMasa(d.masa) : '';
+  // Tarikh dan masa sampai minit; saat dalam ruang sendiri (pemilih masa iPhone tiada saat).
+  $('#e-masa').value = Number.isFinite(d.masa) ? keInputMasa(d.masa).slice(0, 16) : '';
+  $('#e-saat').value = Number.isFinite(d.masa) ? String(new Date(d.masa).getSeconds()).padStart(2, '0') : '';
   $('#e-lat').value = Number.isFinite(d.lat) ? d.lat.toFixed(6) : '';
   $('#e-lon').value = Number.isFinite(d.lon) ? d.lon.toFixed(6) : '';
   const a = d.alamat || [];
@@ -59,7 +61,10 @@ function bacaBorang() {
   const d = item.data;
   d.cop = $('#e-cop').checked;
   const m = dariInputMasa($('#e-masa').value);
-  if (Number.isFinite(m)) d.masa = m;
+  if (Number.isFinite(m)) {
+    const saat = Math.min(59, Math.max(0, parseInt($('#e-saat').value, 10) || 0));
+    d.masa = Math.floor(m / 60000) * 60000 + saat * 1000;
+  }
   // Boleh tampal "1.53877, 110.78119" dalam ruang latitud.
   const latTeks = $('#e-lat').value;
   const pasangan = latTeks.match(/^\s*(-?\d+(?:\.\d+)?)\s*[, ]\s*(-?\d+(?:\.\d+)?)\s*$/);
@@ -155,7 +160,13 @@ daftar('edit', {
 });
 
 // ---------- acara borang ----------
-['#e-masa', '#e-lat', '#e-lon', '#e-a1', '#e-a2', '#e-a3'].forEach((s) => $(s).addEventListener('input', ubah));
+['#e-masa', '#e-saat', '#e-lat', '#e-lon', '#e-a1', '#e-a2', '#e-a3'].forEach((s) => $(s).addEventListener('input', ubah));
+// Kemaskan paparan saat (contoh 7 jadi 07, 75 jadi 59) bila keluar dari ruang.
+$('#e-saat').addEventListener('change', () => {
+  const v = $('#e-saat').value.trim();
+  if (v === '') return;
+  $('#e-saat').value = String(Math.min(59, Math.max(0, parseInt(v, 10) || 0))).padStart(2, '0');
+});
 ['#e-cop', '#e-peta'].forEach((s) => $(s).addEventListener('change', ubah));
 $$('#e-saiz button').forEach((b) => b.addEventListener('click', () => {
   item.data.saiz = +b.dataset.saiz;

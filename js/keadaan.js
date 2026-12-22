@@ -3,7 +3,7 @@
 import { cariAlamat, alamatCache } from './alamat.js';
 import { jarakMeter } from './format.js';
 
-export const VERSI = '1.1.1';
+export const VERSI = '1.1.2';
 
 // ---------- Tetapan ----------
 const LALAI = { selepas: 'terus', peta: true, saiz: 1 };

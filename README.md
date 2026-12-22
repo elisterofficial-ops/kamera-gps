@@ -30,7 +30,7 @@ Selepas hantar, tekan **Report baharu**. Pilih sama ada mahu simpan teks (untuk 
 
 ## Edit cop selepas ambil gambar
 
-Tekan gambar (dalam Report atau Menu ☰ > Semua gambar). Semua maklumat boleh diubah: tarikh, masa, koordinat, alamat, peta kecil dan saiz cop. Tekan **Simpan ke galeri** untuk simpan versi baharu.
+Tekan gambar (dalam Report atau Menu ☰ > Semua gambar). Semua maklumat boleh diubah: tarikh, masa (saat dalam ruang **Saat**), koordinat, alamat, peta kecil dan saiz cop. Tekan **Simpan ke galeri** untuk simpan versi baharu.
 
 **Potong atau besarkan gambar:** dalam skrin Edit, tekan **Potong / besarkan gambar**. Seret gambar untuk alih, cubit atau guna slider untuk besarkan, dan pilih nisbah (Asal, 4:3, 3:2, 16:9, 1:1, 3:4). Cop dilukis selepas gambar dipotong, jadi cop tetap penuh. Potongan ini juga dipakai dalam report.
 

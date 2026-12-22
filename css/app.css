@@ -122,6 +122,10 @@ input, textarea { font: inherit; font-size: 16px; color: var(--teks); background
 input:focus, textarea:focus { outline: 2px solid var(--utama); outline-offset: -1px; }
 textarea { resize: vertical; line-height: 1.45; min-height: 220px; }
 .dua { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+/* Saat berasingan: pemilih masa iPhone tiada saat. */
+.masa-baris { display: grid; grid-template-columns: minmax(0, 1fr) 84px; gap: 10px; align-items: end; }
+.masa-baris input { min-width: 0; }
+#e-saat { text-align: center; }
 .butang-baris { display: flex; gap: 10px; }
 .butang-baris > button { flex: 1; min-height: 46px; font-size: 15px; }
 .nota { margin: 0; padding: 10px 12px; border-radius: 10px; background: #3a2e12; color: #ffd98a; font-size: 14px; }

@@ -90,7 +90,10 @@
     <p id="e-nota" class="nota" hidden></p>
     <label class="suis"><span>Cop pada gambar</span><input type="checkbox" id="e-cop"><i></i></label>
     <div id="e-medan">
-      <label>Tarikh dan masa<input type="datetime-local" step="1" id="e-masa"></label>
+      <div class="masa-baris">
+        <label>Tarikh dan masa<input type="datetime-local" step="60" id="e-masa"></label>
+        <label>Saat<input type="number" id="e-saat" min="0" max="59" step="1" inputmode="numeric" autocomplete="off"></label>
+      </div>
       <div class="dua">
         <label>Latitud<input id="e-lat" inputmode="decimal" autocomplete="off"></label>
         <label>Longitud<input id="e-lon" inputmode="decimal" autocomplete="off"></label>
