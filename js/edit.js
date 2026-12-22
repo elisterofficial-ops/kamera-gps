@@ -81,7 +81,7 @@ function bacaBorang() {
   if (Number.isFinite(m)) {
     d.masa = Math.floor(m / 60000) * 60000 + (+$('#e-saat').value || 0) * 1000;
   }
-  // Boleh tampal "1.53877, 110.78119" dalam ruang latitud.
+  // Boleh tampal "1.55770, 110.34590" dalam ruang latitud.
   const latTeks = $('#e-lat').value;
   const pasangan = latTeks.match(/^\s*(-?\d+(?:\.\d+)?)\s*[, ]\s*(-?\d+(?:\.\d+)?)\s*$/);
   if (pasangan && latTeks.includes(',') && !$('#e-lon').value.trim()) {

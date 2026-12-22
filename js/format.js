@@ -12,7 +12,7 @@ export function tarikhCop(ms) {
     `${dua(d.getHours())}:${dua(d.getMinutes())}:${dua(d.getSeconds())}`;
 }
 
-/** "1.53877° N, 110.78119° E" */
+/** "1.55770° N, 110.34590° E" */
 export function koordinatCop(lat, lon) {
   if (!Number.isFinite(lat) || !Number.isFinite(lon)) return '';
   return `${Math.abs(lat).toFixed(5)}° ${lat >= 0 ? 'N' : 'S'}, ` +
@@ -41,7 +41,7 @@ export function namaFail(awalan, ms) {
 
 /**
  * Tukar alamat Nominatim kepada 3 baris: jalan, bandar, negeri.
- * Contoh: ["Jalan Sebuyau", "Sebuyau", "Sarawak"]
+ * Contoh: ["Jalan Contoh", "Kuching", "Sarawak"]
  */
 export function barisAlamat(a) {
   if (!a) return [];
