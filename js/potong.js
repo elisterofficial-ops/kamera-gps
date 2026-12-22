@@ -21,15 +21,34 @@ const jari = new Map();
 const had = (v, a, b) => Math.min(b, Math.max(a, v));
 const nisbahPx = () => (nisbah === 'asal' ? W / H : NISBAH[nisbah]);
 
-/** Kawasan potong (pecahan 0..1) ikut nisbah, zum dan pusat semasa. */
-function kawasan() {
-  const R = nisbahPx();
+/** Kawasan potong (pecahan 0..1) untuk gambar W x H, R = nisbah lebar:tinggi bingkai. */
+function kira(W, H, R, zum, cx, cy) {
   let wMaks, hMaks;
   if (W / H > R) { hMaks = H; wMaks = H * R; } else { wMaks = W; hMaks = W / R; }
   const w = wMaks / zum / W, h = hMaks / zum / H;
-  const x = had(cx - w / 2, 0, 1 - w), y = had(cy - h / 2, 0, 1 - h);
-  cx = x + w / 2; cy = y + h / 2;
-  return { x, y, w, h };
+  return { x: had(cx - w / 2, 0, 1 - w), y: had(cy - h / 2, 0, 1 - h), w, h };
+}
+
+/** Kawasan potong ikut nisbah, zum dan pusat semasa. */
+function kawasan() {
+  const k = kira(W, H, nisbahPx(), zum, cx, cy);
+  cx = k.x + k.w / 2; cy = k.y + k.h / 2;
+  return k;
+}
+
+/** Potongan p (dari gambar lain) untuk gambar W x H: nisbah, besar dan kedudukan sama. */
+export function potonganUntuk(p, W, H) {
+  const { nisbah, zum } = p;
+  const R = nisbah === 'asal' ? W / H : NISBAH[nisbah];
+  return { ...kira(W, H, R, zum, p.x + p.w / 2, p.y + p.h / 2), nisbah, zum };
+}
+
+/** Id gambar yang baru dipotong (sekali ambil). */
+let baruDipotong = null;
+export function hasilPotong() {
+  const id = baruDipotong;
+  baruDipotong = null;
+  return id;
 }
 
 function lukis() {
@@ -153,6 +172,8 @@ $('#k-siap').addEventListener('click', async () => {
   const k = kawasan();
   const tiadaPotong = nisbah === 'asal' && zum <= 1.001;
   item.data.potong = tiadaPotong ? null : { ...k, nisbah, zum };
+  delete item.data.potongSalin;
+  baruDipotong = item.id;
   await kemasGambar(item);
   balik();
 });

@@ -87,6 +87,7 @@
   <div class="pratonton"><canvas id="e-kanvas"></canvas><div id="e-memuat" class="memuat" hidden>Memuat…</div></div>
   <div class="borang">
     <button id="e-potong" class="sekunder penuh"><svg><use href="#i-potong"/></svg><span id="e-potong-teks">Potong / besarkan gambar</span></button>
+    <label class="suis" id="e-ikut-potong-baris" hidden><span>Gambar seterusnya ikut potongan ini</span><input type="checkbox" id="e-ikut-potong"><i></i></label>
     <p id="e-nota" class="nota" hidden></p>
     <label class="suis"><span>Cop pada gambar</span><input type="checkbox" id="e-cop"><i></i></label>
     <div id="e-medan">
@@ -94,6 +95,7 @@
         <label>Tarikh dan masa<input type="datetime-local" step="60" id="e-masa"></label>
         <label>Saat<select id="e-saat"></select></label>
       </div>
+      <label class="suis" id="e-ikut-masa-baris" hidden><span>Gambar seterusnya ikut masa ini<small id="e-ikut-masa-teks"></small></span><input type="checkbox" id="e-ikut-masa"><i></i></label>
       <div class="dua">
         <label>Latitud<input id="e-lat" inputmode="decimal" autocomplete="off"></label>
         <label>Longitud<input id="e-lon" inputmode="decimal" autocomplete="off"></label>

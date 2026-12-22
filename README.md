@@ -34,6 +34,8 @@ Tekan gambar (dalam Report atau Menu ☰ > Semua gambar). Semua maklumat boleh d
 
 **Tanda lokasi sekali untuk semua gambar:** tekan **Pilih atas peta** dalam skrin Edit, atau tekan tanda GPS di atas skrin kamera > **Tanda lokasi atas peta**. Semua gambar selepas itu (kamera dan galeri) ikut lokasi dan alamat yang sama, dan tanda GPS bertukar jadi **Lokasi tetap** (biru). Untuk berhenti, tekan **Lokasi tetap** > **Guna GPS semula**. Kalau satu gambar sahaja perlu lokasi asalnya, buka gambar itu dan tekan **Guna lokasi asal gambar ini**.
 
+**Masa dan potongan ikut gambar pertama:** bila pilih beberapa gambar serentak dari **Galeri**, ubah masa atau potong gambar pertama sahaja, kemudian tekan **Seterusnya**. Gambar lain ikut potongan yang sama, dan masanya ditambah 12 saat setiap gambar. Nota kuning dalam skrin Edit menunjukkan apa yang disalin dan masa asal gambar. Kalau tak mahu, matikan suis **Gambar seterusnya ikut masa ini** atau **ikut potongan ini**. Gambar dari kamera app tetap guna masa sebenar.
+
 **Potong atau besarkan gambar:** dalam skrin Edit, tekan **Potong / besarkan gambar**. Seret gambar untuk alih, cubit atau guna slider untuk besarkan, dan pilih nisbah (Asal, 4:3, 3:2, 16:9, 1:1, 3:4). Cop dilukis selepas gambar dipotong, jadi cop tetap penuh. Potongan ini juga dipakai dalam report.
 
 **Simpan beberapa gambar:** Menu ☰ > Semua gambar > **Pilih…** > **Simpan ke galeri**. Gambar yang belum disimpan dah ditanda siap. Tekan **Simpan ke galeri** di bawah.

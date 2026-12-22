@@ -1,6 +1,6 @@
 // Service worker: app boleh dibuka tanpa line, dan tile peta yang pernah dilihat disimpan.
 
-const VERSI = 'kgps-1.2.0';
+const VERSI = 'kgps-1.3.0';
 const TILE = 'kgps-tile';
 const FAIL = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
@@ -32,7 +32,7 @@ self.addEventListener('activate', (e) => {
     if (!adaWarisan(lama)) return;
     // Jangan tunggu navigate di sini: halaman baharu hanya dilayan selepas activate selesai.
     const halaman = await self.clients.matchAll({ type: 'window' });
-    halaman.forEach((h) => h.navigate('./?sw=1.2.0').catch(() => {}));
+    halaman.forEach((h) => h.navigate(`./?sw=${VERSI}`).catch(() => {}));
   })());
 });
 
