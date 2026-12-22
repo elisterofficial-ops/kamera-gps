@@ -6,6 +6,7 @@ import { tulisExif, bacaExif } from './exif.js';
 import { namaFail } from './format.js';
 import { keGaleri } from './ui.js';
 import { cariAlamat } from './alamat.js';
+import { lokasiTetap, ikutTetap } from './keadaan.js';
 
 const cacheBuka = new Map(); // id+maks -> Promise<ImageBitmap | canvas>
 const HAD_CACHE = 8; // cukup untuk report 6 gambar; kecil supaya iPhone tak kehabisan memori
@@ -66,6 +67,7 @@ export async function janaKecil(item) {
 }
 
 let tulis = Promise.resolve();
+let jana = Promise.resolve(); // gambar kecil dijana satu persatu (jimat memori iPhone)
 
 /** Tunggu semua simpanan edit selesai (sebelum baca semula dari simpanan). */
 export const tungguTulis = () => tulis;
@@ -78,7 +80,7 @@ export function kemasGambar(item) {
   const salinan = { ...item, data: { ...item.data, alamat: [...(item.data.alamat || [])] } };
   const p = tulis.then(() => db.simpan('gambar', salinan));
   tulis = p.catch(() => {});
-  p.then(async () => {
+  jana = jana.then(() => p).then(async () => {
     const snap = JSON.stringify(salinan.data);
     const kecil = await janaKecil(salinan).catch(() => null);
     if (!kecil) return;
@@ -124,18 +126,25 @@ export async function simpanKeGaleri(item, petaGanti = null) {
 
 /**
  * Import gambar dari galeri. Baca masa dan GPS dari EXIF kalau ada.
+ * Kalau lokasi tetap dihidupkan, semua gambar ikut lokasi itu.
  * gantiLokasi: { lat, lon, alamat } untuk gambar tanpa GPS.
  */
 export async function importFail(fail, lalai, gantiLokasi) {
   const buf = await fail.arrayBuffer();
   const ex = bacaExif(buf);
   // Pastikan gambar boleh dibuka (HEIC tidak disokong Chrome).
-  const bm = await buka(fail, 64);
-  bm.close?.();
+  try {
+    lepas(await buka(fail, 64));
+  } catch {
+    throw new Error('format tidak disokong. Kalau HEIC, tukar kamera telefon ke JPEG');
+  }
   const nota = [];
   const data = { ...lalai, masa: ex.masa ?? fail.lastModified ?? Date.now(), alamat: [] };
   if (!ex.masa) nota.push('masa');
-  if (Number.isFinite(ex.lat)) {
+  if (lokasiTetap) {
+    if (Number.isFinite(ex.lat)) data.lokasiAsal = { lat: ex.lat, lon: ex.lon, alamat: [] };
+    ikutTetap(data);
+  } else if (Number.isFinite(ex.lat)) {
     data.lat = ex.lat; data.lon = ex.lon;
     data.alamat = (await cariAlamat(ex.lat, ex.lon)) || [];
   } else if (gantiLokasi && Number.isFinite(gantiLokasi.lat)) {

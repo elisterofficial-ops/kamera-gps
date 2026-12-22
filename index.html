@@ -92,7 +92,7 @@
     <div id="e-medan">
       <div class="masa-baris">
         <label>Tarikh dan masa<input type="datetime-local" step="60" id="e-masa"></label>
-        <label>Saat<input type="number" id="e-saat" min="0" max="59" step="1" inputmode="numeric" autocomplete="off"></label>
+        <label>Saat<select id="e-saat"></select></label>
       </div>
       <div class="dua">
         <label>Latitud<input id="e-lat" inputmode="decimal" autocomplete="off"></label>
@@ -102,6 +102,8 @@
         <button id="e-gps" class="sekunder"><svg><use href="#i-sasar"/></svg>Lokasi semasa</button>
         <button id="e-pilih-peta" class="sekunder"><svg><use href="#i-pin"/></svg>Pilih atas peta</button>
       </div>
+      <button id="e-asal" class="sekunder penuh" hidden>Guna lokasi asal gambar ini</button>
+      <label class="suis"><span>Gambar seterusnya ikut lokasi ini</span><input type="checkbox" id="e-tetap"><i></i></label>
       <label>Alamat baris 1<input id="e-a1" autocomplete="off"></label>
       <label>Alamat baris 2<input id="e-a2" autocomplete="off"></label>
       <label>Alamat baris 3<input id="e-a3" autocomplete="off"></label>

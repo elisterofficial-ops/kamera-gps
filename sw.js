@@ -1,6 +1,6 @@
 // Service worker: app boleh dibuka tanpa line, dan tile peta yang pernah dilihat disimpan.
 
-const VERSI = 'kgps-1.1.2';
+const VERSI = 'kgps-1.2.0';
 const TILE = 'kgps-tile';
 const FAIL = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
@@ -11,16 +11,29 @@ const FAIL = [
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
 ];
 
+// Halaman versi 1.1.2 ke bawah tak tahu minta versi baharu, jadi ambil alih dan muat semula terus.
+const adaWarisan = (nama) => nama.some((n) => /^kgps-1\.[01]\.\d+$/.test(n));
+
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(VERSI)
-    .then((c) => c.addAll(FAIL.map((u) => new Request(u, { cache: 'reload' }))))
-    .then(() => self.skipWaiting()));
+  e.waitUntil((async () => {
+    const c = await caches.open(VERSI);
+    await c.addAll(FAIL.map((u) => new Request(u, { cache: 'reload' })));
+    if (adaWarisan(await caches.keys())) await self.skipWaiting();
+  })());
 });
 
+self.addEventListener('message', (e) => { if (e.data === 'ambil-alih') self.skipWaiting(); });
+
 self.addEventListener('activate', (e) => {
-  e.waitUntil(caches.keys().then((k) => Promise.all(
-    k.filter((n) => n !== VERSI && n !== TILE).map((n) => caches.delete(n)),
-  )).then(() => self.clients.claim()));
+  e.waitUntil((async () => {
+    const lama = (await caches.keys()).filter((n) => n !== VERSI && n !== TILE);
+    await Promise.all(lama.map((n) => caches.delete(n)));
+    await self.clients.claim();
+    if (!adaWarisan(lama)) return;
+    // Jangan tunggu navigate di sini: halaman baharu hanya dilayan selepas activate selesai.
+    const halaman = await self.clients.matchAll({ type: 'window' });
+    halaman.forEach((h) => h.navigate('./?sw=1.2.0').catch(() => {}));
+  })());
 });
 
 async function tile(req) {
@@ -41,12 +54,14 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(req.url);
   if (url.hostname === 'server.arcgisonline.com') { e.respondWith(tile(req)); return; }
   if (url.origin !== location.origin) return;
-  // Fail app: guna salinan simpanan dulu, kemas kini di belakang.
+  // Fail app: sentiasa dari simpanan versi ini, supaya fail lama dan baharu tak bercampur.
   e.respondWith(caches.open(VERSI).then(async (c) => {
     const ada = await c.match(req, { ignoreSearch: true });
-    const baru = fetch(req).then((r) => { if (r.ok) c.put(req, r.clone()); return r; }).catch(() => null);
-    if (ada) { e.waitUntil(baru); return ada; }
-    const r = await baru;
-    return r || (req.mode === 'navigate' ? c.match('index.html') : Response.error());
+    if (ada) return ada;
+    try {
+      return await fetch(req);
+    } catch {
+      return req.mode === 'navigate' ? c.match('index.html') : Response.error();
+    }
   }));
 });

@@ -3,7 +3,7 @@
 import { cariAlamat, alamatCache } from './alamat.js';
 import { jarakMeter } from './format.js';
 
-export const VERSI = '1.1.2';
+export const VERSI = '1.2.0';
 
 // ---------- Tetapan ----------
 const LALAI = { selepas: 'terus', peta: true, saiz: 1 };
@@ -78,11 +78,51 @@ export function mulaGps() {
   }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 30000 });
 }
 
-/** Alamat untuk koordinat semasa, tunggu sekejap kalau belum ada. */
-export async function alamatSemasa(tunggu = 3000) {
-  if (gps.alamat.length || !Number.isFinite(gps.lat)) return gps.alamat;
-  const baris = await Promise.race([cariAlamat(gps.lat, gps.lon), new Promise((r) => setTimeout(() => r(null), tunggu))]);
-  return baris || gps.alamat;
+// ---------- Lokasi tetap ----------
+// Pengguna tanda lokasi atas peta sekali; semua gambar seterusnya (kamera dan galeri) ikut
+// lokasi itu sampai pengguna pilih guna GPS semula.
+// { lat, lon, alamat: [baris] | null (null = alamat belum dapat), hari: tarikh terakhir disahkan }
+const KUNCI_TETAP = 'kgps-lokasi-tetap';
+export let lokasiTetap = null;
+try { lokasiTetap = JSON.parse(localStorage.getItem(KUNCI_TETAP) || 'null'); } catch { lokasiTetap = null; }
+if (!Number.isFinite(lokasiTetap?.lat) || !Number.isFinite(lokasiTetap?.lon)) lokasiTetap = null;
+const pendengarTetap = new Set();
+export const bilaTetapBerubah = (f) => pendengarTetap.add(f);
+
+export function setLokasiTetap(lat, lon, alamat = null) {
+  lokasiTetap = { lat: +lat.toFixed(6), lon: +lon.toFixed(6), alamat: alamat ? [...alamat] : null, hari: new Date().toDateString() };
+  localStorage.setItem(KUNCI_TETAP, JSON.stringify(lokasiTetap));
+  pendengarTetap.forEach((f) => f());
+}
+export function buangLokasiTetap() {
+  lokasiTetap = null;
+  localStorage.removeItem(KUNCI_TETAP);
+  pendengarTetap.forEach((f) => f());
+}
+export const samaTetap = (lat, lon) => !!lokasiTetap && Number.isFinite(lat) && Number.isFinite(lon)
+  && Math.abs(lokasiTetap.lat - lat) < 1.5e-6 && Math.abs(lokasiTetap.lon - lon) < 1.5e-6;
+
+/** Letak lokasi tetap dalam data cop. Lokasi asal gambar (kalau ada) disimpan supaya boleh dikembalikan. */
+export function ikutTetap(data) {
+  if (!lokasiTetap) return data;
+  if (!data.disalin && !data.lokasiAsal && Number.isFinite(data.lat) && !samaTetap(data.lat, data.lon)) {
+    data.lokasiAsal = { lat: data.lat, lon: data.lon, alamat: [...(data.alamat || [])] };
+  }
+  data.lat = lokasiTetap.lat;
+  data.lon = lokasiTetap.lon;
+  data.alamat = [...(lokasiTetap.alamat || [])];
+  data.ketepatan = null;
+  data.disalin = true;
+  return data;
+}
+
+/** Alamat untuk gambar yang baru diambil, tunggu sekejap kalau belum ada. */
+export async function alamatUntuk(data, tunggu = 3000) {
+  if (data.alamat.length || !Number.isFinite(data.lat)) return data.alamat;
+  if (data.disalin && lokasiTetap?.alamat) return data.alamat; // sengaja dikosongkan
+  const baris = await Promise.race([cariAlamat(data.lat, data.lon), new Promise((r) => setTimeout(() => r(null), tunggu))]);
+  if (baris && samaTetap(data.lat, data.lon) && !lokasiTetap.alamat) setLokasiTetap(data.lat, data.lon, baris);
+  return baris || data.alamat;
 }
 
 /** GPS dianggap segar kalau dikemas kini dalam 2 minit. */

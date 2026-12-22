@@ -1,10 +1,11 @@
 // Kamera GPS: sambung semua skrin.
 
-import { $, $$, toast, pilihFail, MB, iOS, keGaleri, TETAPAN_IZIN } from './ui.js';
+import { $, $$, toast, pilih, pilihFail, MB, iOS, keGaleri, TETAPAN_IZIN } from './ui.js';
 import { daftar, pergi, render, skrinSemasa } from './nav.js';
 import {
   VERSI, tetapan, simpanTetapan, gps, mulaGps, bilaGpsBerubah, gpsSegar,
-  tray, togolTray, bilaTrayBerubah, alamatSemasa,
+  tray, togolTray, bilaTrayBerubah, alamatUntuk,
+  lokasiTetap, setLokasiTetap, buangLokasiTetap, samaTetap, bilaTetapBerubah,
 } from './keadaan.js';
 import {
   mulaKamera, hentiKamera, tukarKamera, togolLampu, tangkap, dataSemasa, lukisLapisan, kameraHidup, mintaIzinGerak,
@@ -14,16 +15,23 @@ import { editGiliran } from './edit.js';
 import { koordinatCop } from './format.js';
 import './gambar.js';
 import './report.js';
-import './petapilih.js';
+import { mintaLokasi, hasilLokasi } from './petapilih.js';
+import { cariAlamat } from './alamat.js';
 import './potong.js';
 
 // ---------- Skrin kamera ----------
 daftar('kamera', {
-  async buka() { await mulaKamera(); lukisLapisan(); },
+  async buka() {
+    const h = hasilLokasi();
+    if (h) tandaTetap(h.lat, h.lon);
+    await mulaKamera();
+    lukisLapisan();
+  },
   tutup() { hentiKamera(); },
 });
 
 document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) ingatTetap();
   if (document.hidden) hentiKamera();
   else if (skrinSemasa() === 'kamera' && !kameraHidup()) mulaKamera();
 });
@@ -31,7 +39,9 @@ document.addEventListener('visibilitychange', () => {
 function kemasGps() {
   const b = $('#b-gps'), t = $('#gps-teks');
   b.className = 'cip';
-  if (gps.status === 'ada') {
+  if (lokasiTetap) {
+    t.textContent = 'Lokasi tetap'; b.classList.add('tetap');
+  } else if (gps.status === 'ada') {
     const k = Math.round(gps.ketepatan || 0);
     t.textContent = `GPS ±${k} m`;
     b.classList.add(k <= 15 ? 'ok' : k <= 50 ? 'sederhana' : 'lemah');
@@ -43,18 +53,53 @@ function kemasGps() {
     t.textContent = 'Mencari GPS…';
   }
 }
-bilaGpsBerubah(() => { kemasGps(); if (skrinSemasa() === 'kamera') lukisLapisan(); });
+const segarLokasi = () => { kemasGps(); if (skrinSemasa() === 'kamera') lukisLapisan(); };
+bilaGpsBerubah(segarLokasi);
+bilaTetapBerubah(segarLokasi);
 
-$('#b-gps').addEventListener('click', () => {
-  if (gps.status === 'ada') {
-    const alamat = gps.alamat.length ? gps.alamat.join(', ') : 'alamat belum dapat (perlu line internet)';
-    toast(`Ketepatan ±${Math.round(gps.ketepatan)} m. ${koordinatCop(gps.lat, gps.lon)}. ${alamat}.`, { lama: 6000 });
-  } else if (gps.status === 'tolak') {
-    toast(`Lokasi ditolak. Benarkan lokasi dalam ${TETAPAN_IZIN}, kemudian buka semula app.`, { lama: 9000 });
+/** Tanda lokasi atas peta sekali; semua gambar seterusnya ikut lokasi ini. */
+async function tandaTetap(lat, lon) {
+  setLokasiTetap(lat, lon);
+  toast('Gambar seterusnya ikut lokasi ini.');
+  const baris = await cariAlamat(lat, lon);
+  if (baris && samaTetap(lat, lon) && !lokasiTetap.alamat) setLokasiTetap(lat, lon, baris);
+}
+
+const TIADA_ALAMAT = 'Alamat belum dapat (perlu line internet)';
+
+$('#b-gps').addEventListener('click', async () => {
+  const t = lokasiTetap;
+  let mesej, pilihan;
+  if (t) {
+    mesej = `Semua gambar baru ikut lokasi ini:\n${koordinatCop(t.lat, t.lon)}\n${t.alamat?.length ? t.alamat.join(', ') : TIADA_ALAMAT}`;
+    pilihan = [
+      { label: 'Guna GPS semula', nilai: 'gps', kelas: 'utama' },
+      { label: 'Tukar lokasi atas peta', nilai: 'peta' },
+    ];
   } else {
-    toast('Sedang mencari GPS. Pastikan Lokasi telefon dihidupkan dan cuba di kawasan terbuka.', { lama: 6000 });
+    if (gps.status === 'ada') {
+      mesej = `GPS ±${Math.round(gps.ketepatan)} m\n${koordinatCop(gps.lat, gps.lon)}\n${gps.alamat.length ? gps.alamat.join(', ') : TIADA_ALAMAT}`;
+    } else if (gps.status === 'tolak') {
+      mesej = `Lokasi ditolak. Benarkan lokasi dalam ${TETAPAN_IZIN}, kemudian buka semula app.`;
+    } else {
+      mesej = 'Sedang mencari GPS. Pastikan Lokasi telefon dihidupkan dan cuba di kawasan terbuka.';
+    }
+    pilihan = [{ label: 'Tanda lokasi atas peta', nilai: 'peta', kelas: 'utama' }];
   }
+  const j = await pilih(mesej, [...pilihan, { label: 'Tutup', nilai: null }]);
+  if (j === 'gps') { buangLokasiTetap(); toast('Gambar baru guna GPS semula.'); }
+  if (j === 'peta') mintaLokasi(t ? t.lat : gps.lat, t ? t.lon : gps.lon);
 });
+
+/** Hari baharu: ingatkan sekali kalau lokasi tetap semalam masih dipakai. */
+function ingatTetap() {
+  if (!lokasiTetap || lokasiTetap.hari === new Date().toDateString()) return;
+  setLokasiTetap(lokasiTetap.lat, lokasiTetap.lon, lokasiTetap.alamat); // kemas kini tarikh
+  const nama = lokasiTetap.alamat?.length ? lokasiTetap.alamat.join(', ') : koordinatCop(lokasiTetap.lat, lokasiTetap.lon);
+  toast(`Lokasi tetap dari sebelum ini masih dipakai: ${nama}.`, {
+    butang: 'Guna GPS', tindakan: () => { buangLokasiTetap(); toast('Gambar baru guna GPS semula.'); }, lama: 15000,
+  });
+}
 
 async function kemasReportBtn() {
   $('#report-bil').textContent = String(tray.length);
@@ -77,7 +122,7 @@ let giliranProses = Promise.resolve();
 
 /** Selepas dapat gambar asal (dari kamera dalam app atau kamera telefon). */
 async function prosesGambar(blob, data) {
-  if (Number.isFinite(data.lat) && !data.alamat.length) data.alamat = await alamatSemasa(2500);
+  data.alamat = await alamatUntuk(data, 2500);
   const semak = tetapan.selepas === 'semak';
   const item = await gambarBaru(blob, data, 'kamera', {}, semak);
   const masuk = togolTray(item.id, true);
@@ -85,7 +130,7 @@ async function prosesGambar(blob, data) {
     pergi(`#edit/${item.id}`);
     return;
   }
-  let tambahan = '';
+  let tambahan = data.disalin ? ' Ikut lokasi tetap.' : '';
   if (!Number.isFinite(data.lat)) tambahan = ' Tiada lokasi (GPS belum dapat).';
   if (!masuk) tambahan += ' Report dah penuh (6 gambar), gambar ini tak dimasukkan.';
 
@@ -160,8 +205,8 @@ $('#b-galeri').addEventListener('click', async () => {
       const it = await importFail(f, lalai, ganti);
       ids.push(it.id);
       togolTray(it.id, true);
-    } catch {
-      toast(`"${f.name}" tidak dapat dibuka. Format HEIC tidak disokong; tukar kamera telefon ke JPEG.`);
+    } catch (e) {
+      toast(`"${f.name}" gagal dimasukkan: ${e.message || e.name}.`, { lama: 8000 });
     }
   }
   if (ids.length) editGiliran(ids);
@@ -200,8 +245,34 @@ kemasReportBtn();
 mulaGps();
 navigator.storage?.persist?.();
 render();
+ingatTetap();
 
 const ujianLokal = ['localhost', '127.0.0.1'].includes(location.hostname) && !location.search.includes('sw');
 if ('serviceWorker' in navigator && location.protocol !== 'file:' && !ujianLokal) {
-  navigator.serviceWorker.register('sw.js').catch(() => {});
+  pantauVersi().catch(() => {});
+}
+
+/**
+ * Versi baharu dimuat turun di belakang. Kalau app baru dibuka dan belum disentuh, terus tukar;
+ * kalau sedang digunakan, tanya dulu supaya kerja tak terganggu.
+ */
+async function pantauVersi() {
+  const sw = navigator.serviceWorker;
+  let disentuh = false;
+  document.addEventListener('pointerdown', () => { disentuh = true; }, { once: true, capture: true });
+  let dikawal = !!sw.controller, dimuat = false;
+  sw.addEventListener('controllerchange', () => {
+    if (!dikawal) { dikawal = true; return; } // pemasangan kali pertama
+    if (!dimuat) { dimuat = true; location.reload(); }
+  });
+  const tawar = (w) => {
+    if (!disentuh) { w.postMessage('ambil-alih'); return; }
+    toast('Versi baharu dah sedia.', { butang: 'Kemas kini', tindakan: () => w.postMessage('ambil-alih'), lama: 20000 });
+  };
+  const pantau = (w) => w?.addEventListener('statechange', () => { if (w.state === 'installed' && sw.controller) tawar(w); });
+  const reg = await sw.register('sw.js', { updateViaCache: 'none' });
+  if (reg.waiting && sw.controller) tawar(reg.waiting);
+  pantau(reg.installing);
+  reg.addEventListener('updatefound', () => pantau(reg.installing));
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
 }

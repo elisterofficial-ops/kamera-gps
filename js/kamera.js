@@ -1,7 +1,7 @@
 // Kamera: pratonton langsung dengan cop, ambil gambar, betulkan orientasi.
 
 import { $, iOS, TETAPAN_IZIN } from './ui.js';
-import { gps, tetapan } from './keadaan.js';
+import { gps, tetapan, ikutTetap } from './keadaan.js';
 import { lukisCop, saizPeta } from './cop.js';
 import { petaKecil } from './peta.js';
 import { kanvas, putar, keBlob, buka } from './imej.js';
@@ -70,6 +70,7 @@ export async function mulaKamera() {
   video.srcObject = strim;
   video.classList.toggle('cermin', arah === 'user');
   try { await video.play(); } catch { /* autoplay */ }
+  if (!trek) return false; // dah keluar dari skrin kamera semasa menunggu
   ic = ('ImageCapture' in window) ? new ImageCapture(trek) : null;
   const cap = trek.getCapabilities?.() || {};
   $('#b-lampu').hidden = !cap.torch;
@@ -123,7 +124,7 @@ function rectVideo() {
 
 export function dataSemasa() {
   const segar = gps.status === 'ada' && Date.now() - gps.masa < 300000;
-  return {
+  return ikutTetap({
     masa: Date.now(),
     lat: segar ? gps.lat : null,
     lon: segar ? gps.lon : null,
@@ -132,7 +133,7 @@ export function dataSemasa() {
     peta: tetapan.peta,
     saiz: tetapan.saiz,
     cop: true,
-  };
+  });
 }
 
 export function lukisLapisan() {

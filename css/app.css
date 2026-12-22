@@ -60,6 +60,8 @@ svg { width: 22px; height: 22px; flex: none; }
   border-radius: 18px; background: #0009; font-size: 14px; font-weight: 600; }
 .cip svg { width: 18px; height: 18px; color: var(--pudar); }
 .cip.ok svg { color: var(--ok); }
+.cip.tetap { background: var(--utama); }
+.cip.tetap svg { color: #fff; }
 .cip.sederhana svg { color: var(--amaran); }
 .cip.lemah svg, .cip.tolak svg { color: var(--bahaya); }
 .kam-bawah { position: absolute; left: 0; right: 0; bottom: 0; padding: 18px 20px calc(var(--bawah) + 22px);
@@ -117,15 +119,16 @@ svg { width: 22px; height: 22px; flex: none; }
 .borang h2 { margin: 10px 0 0; font-size: 17px; }
 #e-medan { display: flex; flex-direction: column; gap: 12px; }
 label { display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: var(--pudar); font-weight: 500; }
-input, textarea { font: inherit; font-size: 16px; color: var(--teks); background: var(--kad); border: 1px solid var(--garis);
+input, textarea, select { font: inherit; font-size: 16px; color: var(--teks); background: var(--kad); border: 1px solid var(--garis);
   border-radius: 10px; padding: 12px; width: 100%; }
-input:focus, textarea:focus { outline: 2px solid var(--utama); outline-offset: -1px; }
+input:focus, textarea:focus, select:focus { outline: 2px solid var(--utama); outline-offset: -1px; }
 textarea { resize: vertical; line-height: 1.45; min-height: 220px; }
 .dua { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 /* Saat berasingan: pemilih masa iPhone tiada saat. */
 .masa-baris { display: grid; grid-template-columns: minmax(0, 1fr) 84px; gap: 10px; align-items: end; }
 .masa-baris input { min-width: 0; }
-#e-saat { text-align: center; }
+#e-saat { -webkit-appearance: none; appearance: none; min-height: 48px; padding: 0 22px 0 8px; text-align: center; text-align-last: center;
+  background: var(--kad) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%239aa0a8' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 9px center / 11px; }
 .butang-baris { display: flex; gap: 10px; }
 .butang-baris > button { flex: 1; min-height: 46px; font-size: 15px; }
 .nota { margin: 0; padding: 10px 12px; border-radius: 10px; background: #3a2e12; color: #ffd98a; font-size: 14px; }

@@ -160,8 +160,8 @@ $('#r-dari-galeri').addEventListener('click', async () => {
       const it = await importFail(f, lalai, ganti);
       if (it.notaImport?.some((n) => n !== 'masa')) tiadaGps++;
       item.push(it);
-    } catch {
-      toast(`"${f.name}" tidak dapat dibuka. Format HEIC tidak disokong; tukar kamera telefon ke JPEG.`);
+    } catch (e) {
+      toast(`"${f.name}" gagal dimasukkan: ${e.message || e.name}.`, { lama: 8000 });
     }
   }
   setTray(item.map((x) => x.id));

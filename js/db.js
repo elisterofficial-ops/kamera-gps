@@ -1,9 +1,9 @@
 // Simpanan dalam telefon (IndexedDB).
-// - 'asal': gambar asal (Blob), ditulis SEKALI sahaja semasa gambar dibuat.
+// - 'asal': gambar asal (bait), ditulis SEKALI sahaja semasa gambar dibuat.
 // - 'gambar': data cop + gambar kecil (disimpan sebagai bait, bukan Blob).
 // - 'report': report lama.
-// Safari iPhone boleh hilangkan Blob yang dibaca dari simpanan lalu disimpan semula,
-// jadi Blob tidak pernah ditulis semula: gambar asal ada stor sendiri, gambar kecil jadi bait.
+// Safari iPhone tak boleh simpan Blob langsung dalam mod Private, dan boleh hilangkan Blob
+// yang disimpan semula. Jadi semua gambar disimpan sebagai bait (ArrayBuffer), bukan Blob.
 
 const NAMA = 'kamera-gps';
 const VERSI_DB = 2;
@@ -39,24 +39,36 @@ function buka() {
     r.onsuccess = () => {
       const db = r.result;
       db.onversionchange = () => { db.close(); dbP = null; };
+      db.onclose = () => { dbP = null; };
       ok(db);
     };
-    r.onerror = () => gagal(r.error);
+    r.onerror = () => gagal(r.error || new Error('Simpanan telefon tidak dapat dibuka'));
     r.onblocked = () => gagal(new Error('Tutup tab lain app ini, kemudian buka semula.'));
   });
+  dbP.catch(() => { dbP = null; }); // cuba buka semula pada operasi seterusnya
   return dbP;
+}
+
+/** Mula transaksi. iPhone boleh putuskan sambungan simpanan bila app di belakang: buka semula sekali. */
+async function mulaTx(stor, mod) {
+  const db = await buka();
+  try {
+    return db.transaction(stor, mod);
+  } catch (e) {
+    if (e.name !== 'InvalidStateError' && e.name !== 'UnknownError') throw e;
+    dbP = null;
+    return (await buka()).transaction(stor, mod);
+  }
 }
 
 /** Jalankan kerja dalam satu transaksi. kerja(tx) boleh pulangkan request untuk hasil. */
 async function urus(stor, mod, kerja) {
-  const db = await buka();
+  const tx = await mulaTx(stor, mod);
   return new Promise((ok, gagal) => {
-    const tx = db.transaction(stor, mod);
     let hasil;
     const req = kerja(tx);
     if (req) req.onsuccess = () => { hasil = req.result; };
     tx.oncomplete = () => ok(hasil);
-    tx.onerror = () => gagal(tx.error);
     tx.onabort = () => gagal(tx.error || new Error('Simpanan penuh'));
   });
 }
@@ -94,8 +106,9 @@ export async function simpan(stor, item) {
 /** Simpan gambar baharu bersama gambar asalnya (sekali sahaja). */
 export async function simpanBaru(item, asal) {
   const rec = await keRekod('gambar', item);
+  const buf = await asal.arrayBuffer();
   return urus(['gambar', 'asal'], 'readwrite', (tx) => {
-    tx.objectStore('asal').put({ id: item.id, blob: asal });
+    tx.objectStore('asal').put({ id: item.id, buf, jenis: asal.type || 'image/jpeg' });
     tx.objectStore('gambar').put(rec);
   });
 }
@@ -103,7 +116,8 @@ export async function simpanBaru(item, asal) {
 /** Gambar asal (Blob) untuk id, atau null. */
 export async function ambilAsal(id) {
   const r = await urus('asal', 'readonly', (tx) => tx.objectStore('asal').get(id));
-  return r?.blob || null;
+  if (r?.buf) return new Blob([r.buf], { type: r.jenis });
+  return r?.blob || null; // rekod sebelum v1.2.0
 }
 
 export async function ambil(stor, id) {

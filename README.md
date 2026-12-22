@@ -30,7 +30,9 @@ Selepas hantar, tekan **Report baharu**. Pilih sama ada mahu simpan teks (untuk 
 
 ## Edit cop selepas ambil gambar
 
-Tekan gambar (dalam Report atau Menu ☰ > Semua gambar). Semua maklumat boleh diubah: tarikh, masa (saat dalam ruang **Saat**), koordinat, alamat, peta kecil dan saiz cop. Tekan **Simpan ke galeri** untuk simpan versi baharu.
+Tekan gambar (dalam Report atau Menu ☰ > Semua gambar). Semua maklumat boleh diubah: tarikh, masa (saat dipilih dalam ruang **Saat**), koordinat, alamat, peta kecil dan saiz cop. Tekan **Simpan ke galeri** untuk simpan versi baharu.
+
+**Tanda lokasi sekali untuk semua gambar:** tekan **Pilih atas peta** dalam skrin Edit, atau tekan tanda GPS di atas skrin kamera > **Tanda lokasi atas peta**. Semua gambar selepas itu (kamera dan galeri) ikut lokasi dan alamat yang sama, dan tanda GPS bertukar jadi **Lokasi tetap** (biru). Untuk berhenti, tekan **Lokasi tetap** > **Guna GPS semula**. Kalau satu gambar sahaja perlu lokasi asalnya, buka gambar itu dan tekan **Guna lokasi asal gambar ini**.
 
 **Potong atau besarkan gambar:** dalam skrin Edit, tekan **Potong / besarkan gambar**. Seret gambar untuk alih, cubit atau guna slider untuk besarkan, dan pilih nisbah (Asal, 4:3, 3:2, 16:9, 1:1, 3:4). Cop dilukis selepas gambar dipotong, jadi cop tetap penuh. Potongan ini juga dipakai dalam report.
 
@@ -44,6 +46,8 @@ Tekan gambar (dalam Report atau Menu ☰ > Semua gambar). Semua maklumat boleh d
 - Ketepatan GPS telefon biasanya 5 hingga 15 m di kawasan terbuka, lebih teruk bawah bumbung atau pokok.
 - Gambar asal (tanpa cop) disimpan dalam app supaya boleh diedit semula. Padam yang lama di Menu ☰ > Semua gambar > Pilih… > Padam dari app kalau telefon penuh.
 - Format HEIC tidak disokong di Android. Kalau kamera telefon simpan HEIC, tukar ke JPEG dalam tetapan kamera. (iPhone tukar sendiri ke JPEG semasa gambar dipilih.)
+- Versi baharu dipasang sendiri bila app dibuka dengan line internet. Nombor versi ada di bawah Menu ☰.
+- Dalam mod Private Safari, gambar dalam app hilang bila tab ditutup. Guna app dari ikon di skrin utama.
 - Semua gambar dan teks disimpan dalam telefon sahaja. Koordinat dihantar ke Esri (peta) dan OpenStreetMap (alamat) untuk lukis peta kecil dan cari alamat.
 
 Peta © Esri, Maxar, Earthstar Geographics · Alamat © OpenStreetMap contributors · Leaflet (BSD-2).
