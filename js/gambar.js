@@ -80,7 +80,7 @@ function tekan(it) {
 
 async function info() {
   const bil = senarai.length;
-  const saiz = senarai.reduce((j, it) => j + (it.asal?.size || 0) + (it.kecil?.size || 0), 0);
+  const saiz = senarai.reduce((j, it) => j + (it.saizAsal || it.asal?.size || 0) + (it.kecil?.size || 0), 0);
   $('#g-info').textContent = bil ? `${bil} gambar disimpan dalam app (${MB(saiz)}).` : '';
 }
 

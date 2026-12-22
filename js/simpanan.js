@@ -7,7 +7,21 @@ import { namaFail } from './format.js';
 import { keGaleri } from './ui.js';
 import { cariAlamat } from './alamat.js';
 
-const cacheBuka = new Map(); // id+maks -> Promise<ImageBitmap>
+const cacheBuka = new Map(); // id+maks -> Promise<ImageBitmap | canvas>
+const HAD_CACHE = 8; // cukup untuk report 6 gambar; kecil supaya iPhone tak kehabisan memori
+
+/** Gambar asal (Blob): dalam memori kalau baru dibuat, kalau tidak dari stor 'asal'. */
+export async function asalUntuk(item) {
+  if (item.asal instanceof Blob) return item.asal;
+  const b = await db.ambilAsal(item.id);
+  if (!b) throw new Error('gambar asal tiada dalam simpanan');
+  return b;
+}
+
+function lepas(b) {
+  b?.close?.();
+  if (b instanceof HTMLCanvasElement) { b.width = 0; b.height = 0; }
+}
 
 /**
  * Buka gambar asal (dikecilkan ke maks px). Kalau gambar dipotong, dibuka lebih besar
@@ -18,27 +32,30 @@ export function bukaGambar(item, maks, ikutPotong = true) {
   if (p && p.w > 0 && p.h > 0) maks = Math.min(4096, Math.round(maks / Math.max(p.w, p.h)));
   const k = `${item.id}:${maks}`;
   if (!cacheBuka.has(k)) {
-    const p = buka(item.asal, maks);
+    const p = asalUntuk(item).then((b) => buka(b, maks));
     p.catch(() => cacheBuka.delete(k));
     cacheBuka.set(k, p);
-    if (cacheBuka.size > 16) {
+    if (cacheBuka.size > HAD_CACHE) {
       const [kunci, lama] = cacheBuka.entries().next().value;
       cacheBuka.delete(kunci);
-      lama.then((b) => b.close?.()).catch(() => {});
+      lama.then(lepas).catch(() => {});
     }
   }
   return cacheBuka.get(k);
 }
 
 export function lupakan(id) {
-  for (const k of [...cacheBuka.keys()]) if (k.startsWith(`${id}:`)) cacheBuka.delete(k);
+  for (const k of [...cacheBuka.keys()]) {
+    if (k.startsWith(`${id}:`)) { cacheBuka.get(k).then(lepas).catch(() => {}); cacheBuka.delete(k); }
+  }
 }
 
 /** Simpan gambar baharu dalam app. */
 export async function gambarBaru(asal, data, sumber = 'kamera', tambahan = {}, denganKecil = true) {
-  const item = { id: db.idBaru(), dibuat: Date.now(), asal, data, sumber, disimpan: false, ...tambahan };
+  // item.asal hanya dalam memori; dalam simpanan gambar asal ada stor sendiri (ditulis sekali).
+  const item = { id: db.idBaru(), dibuat: Date.now(), asal, saizAsal: asal.size, data, sumber, disimpan: false, ...tambahan };
   item.kecil = denganKecil ? await janaKecil(item).catch(() => null) : null;
-  await db.simpan('gambar', item);
+  await db.simpanBaru(item, asal);
   return item;
 }
 
@@ -78,9 +95,9 @@ export function kemasGambar(item) {
 
 /** Sediakan JPEG saiz penuh bercop dengan EXIF (belum disimpan ke galeri). */
 export async function janaPenuh(item, petaGanti = null) {
-  const bm = await buka(item.asal, 4096);
+  const bm = await buka(await asalUntuk(item), 4096);
   const { kanvas, adaPeta } = await gambarBercop(bm, item.data, petaGanti);
-  bm.close?.();
+  lepas(bm);
   let blob = await keBlob(kanvas, 0.92);
   blob = await tulisExif(blob, item.data).catch(() => blob);
   item.kecil = await gambarKecil(kanvas, 360).catch(() => item.kecil);

@@ -140,8 +140,8 @@ daftar('edit', {
     $('#e-memuat').hidden = false;
     try {
       sumber = await bukaGambar(item, 1280);
-    } catch {
-      $('#e-memuat').textContent = 'Gambar tidak dapat dibuka.';
+    } catch (e) {
+      $('#e-memuat').textContent = `Gambar tidak dapat dibuka (${e.message || e.name}). Padam gambar ini dan ambil atau import semula.`;
       return;
     }
     $('#e-memuat').hidden = true;

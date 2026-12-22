@@ -1,6 +1,6 @@
 // Service worker: app boleh dibuka tanpa line, dan tile peta yang pernah dilihat disimpan.
 
-const VERSI = 'kgps-1.1.0';
+const VERSI = 'kgps-1.1.1';
 const TILE = 'kgps-tile';
 const FAIL = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',

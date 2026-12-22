@@ -90,8 +90,8 @@ daftar('potong', {
     cy = p ? p.y + p.h / 2 : 0.5;
     try {
       src = await bukaGambar(item, 1600, false);
-    } catch {
-      toast('Gambar tidak dapat dibuka.');
+    } catch (e) {
+      toast(`Gambar tidak dapat dibuka (${e.message || e.name}).`, { lama: 6000 });
       balik();
       return;
     }

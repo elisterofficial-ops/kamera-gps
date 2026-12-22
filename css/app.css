@@ -111,7 +111,7 @@ svg { width: 22px; height: 22px; flex: none; }
 .pratonton { position: relative; background: #000; display: grid; place-items: center; }
 .pratonton canvas { display: block; max-width: 100%; max-height: 58vh; }
 .pratonton.segi canvas { width: 100%; max-width: 640px; max-height: none; height: auto; }
-.memuat { position: absolute; inset: 0; display: grid; place-items: center; background: #0008; font-weight: 600; }
+.memuat { position: absolute; inset: 0; display: grid; place-items: center; background: #0008; font-weight: 600; padding: 16px; text-align: center; }
 
 .borang { padding: 12px 16px 24px; display: flex; flex-direction: column; gap: 12px; max-width: 720px; margin: 0 auto; }
 .borang h2 { margin: 10px 0 0; font-size: 17px; }
