@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <meta name="description" content="Kamera GPS dengan cop lokasi dan report bergambar.">
+  <title>Kamera GPS</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-galeri" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="10" r="2" fill="currentColor"/><path d="M4 18l5-5 4 4 3-3 4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+  <symbol id="i-tukar" viewBox="0 0 24 24"><path d="M4 9a8 8 0 0 1 14-3l2 2M20 15a8 8 0 0 1-14 3l-2-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M20 3v5h-5M4 21v-5h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-lampu" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z" fill="currentColor"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+  <symbol id="i-balik" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 22s7-7.2 7-12.5A7 7 0 0 0 5 9.5C5 14.8 12 22 12 22z" fill="currentColor"/><circle cx="12" cy="9.5" r="2.6" fill="#000"/></symbol>
+  <symbol id="i-report" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3v18M14.5 8h4M14.5 12h4M14.5 16h3" stroke="currentColor" stroke-width="2"/></symbol>
+  <symbol id="i-padam" viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+  <symbol id="i-sasar" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4" stroke="currentColor" stroke-width="2"/></symbol>
+</svg>
+
+<!-- ============ KAMERA ============ -->
+<section id="s-kamera" class="skrin kamera">
+  <div class="kam-bingkai" id="kam-bingkai">
+    <video id="video" playsinline muted autoplay></video>
+    <canvas id="lapisan"></canvas>
+    <div id="kilat" class="kilat"></div>
+    <div id="kam-mesej" class="kam-mesej" hidden>
+      <p id="kam-mesej-teks">Kamera tidak dapat dibuka.</p>
+      <button id="b-cuba-kamera" class="utama">Cuba lagi</button>
+      <button id="b-kamera-telefon" class="sekunder">Guna kamera telefon</button>
+    </div>
+  </div>
+  <header class="kam-atas">
+    <button id="b-gps" class="cip" aria-label="Status GPS"><svg><use href="#i-pin"/></svg><span id="gps-teks">Mencari GPS…</span></button>
+    <span class="ruang"></span>
+    <button id="b-lampu" class="ikon" hidden aria-label="Lampu"><svg><use href="#i-lampu"/></svg></button>
+    <button id="b-tukar" class="ikon" aria-label="Tukar kamera"><svg><use href="#i-tukar"/></svg></button>
+    <button id="b-menu" class="ikon" aria-label="Menu"><svg><use href="#i-menu"/></svg></button>
+  </header>
+  <footer class="kam-bawah">
+    <button id="b-galeri" class="kam-sisi" aria-label="Pilih dari galeri">
+      <svg><use href="#i-galeri"/></svg><span>Galeri</span>
+    </button>
+    <button id="b-tangkap" class="tangkap" aria-label="Ambil gambar"><span></span></button>
+    <button id="b-report" class="kam-sisi report-btn" aria-label="Buka report">
+      <span class="report-thumb"><img id="report-thumb" alt=""><b id="report-bil">0</b></span><span>Report</span>
+    </button>
+  </footer>
+</section>
+
+<!-- ============ SEMUA GAMBAR ============ -->
+<section id="s-gambar" class="skrin halaman">
+  <header class="bar">
+    <button class="ikon" data-balik aria-label="Kembali"><svg><use href="#i-balik"/></svg></button>
+    <h1 id="g-tajuk">Semua gambar</h1>
+    <button id="g-mod" class="teks-btn">Pilih</button>
+  </header>
+  <p id="g-info" class="info"></p>
+  <div id="g-grid" class="grid"></div>
+  <p id="g-kosong" class="kosong" hidden>Belum ada gambar. Ambil gambar dengan kamera, atau pilih dari galeri.</p>
+  <footer id="g-bawah" class="bar-bawah" hidden>
+    <button id="g-padam" class="bahaya">Padam</button>
+    <button id="g-siap" class="utama">Siap</button>
+  </footer>
+</section>
+
+<!-- ============ EDIT COP ============ -->
+<section id="s-edit" class="skrin halaman">
+  <header class="bar">
+    <button class="ikon" data-balik aria-label="Kembali"><svg><use href="#i-balik"/></svg></button>
+    <h1>Edit cop <span id="e-giliran" class="kecil"></span></h1>
+    <button id="e-padam" class="ikon" aria-label="Padam gambar"><svg><use href="#i-padam"/></svg></button>
+  </header>
+  <div class="pratonton"><canvas id="e-kanvas"></canvas><div id="e-memuat" class="memuat" hidden>Memuat…</div></div>
+  <div class="borang">
+    <p id="e-nota" class="nota" hidden></p>
+    <label class="suis"><span>Cop pada gambar</span><input type="checkbox" id="e-cop"><i></i></label>
+    <div id="e-medan">
+      <label>Tarikh dan masa<input type="datetime-local" step="1" id="e-masa"></label>
+      <div class="dua">
+        <label>Latitud<input id="e-lat" inputmode="decimal" autocomplete="off"></label>
+        <label>Longitud<input id="e-lon" inputmode="decimal" autocomplete="off"></label>
+      </div>
+      <div class="butang-baris">
+        <button id="e-gps" class="sekunder"><svg><use href="#i-sasar"/></svg>Lokasi semasa</button>
+        <button id="e-pilih-peta" class="sekunder"><svg><use href="#i-pin"/></svg>Pilih atas peta</button>
+      </div>
+      <label>Alamat baris 1<input id="e-a1" autocomplete="off"></label>
+      <label>Alamat baris 2<input id="e-a2" autocomplete="off"></label>
+      <label>Alamat baris 3<input id="e-a3" autocomplete="off"></label>
+      <button id="e-cari-alamat" class="sekunder penuh">Cari alamat dari koordinat</button>
+      <label class="suis"><span>Peta kecil</span><input type="checkbox" id="e-peta"><i></i></label>
+      <div class="segmen" id="e-saiz">
+        <span>Saiz cop</span>
+        <button data-saiz="0.8">Kecil</button><button data-saiz="1">Sederhana</button><button data-saiz="1.25">Besar</button>
+      </div>
+    </div>
+    <label class="suis"><span>Masukkan dalam report</span><input type="checkbox" id="e-report"><i></i></label>
+  </div>
+  <footer class="bar-bawah">
+    <button id="e-lagi" class="sekunder">Siap</button>
+    <button id="e-simpan" class="utama">Simpan ke galeri</button>
+  </footer>
+</section>
+
+<!-- ============ PILIH LOKASI ============ -->
+<section id="s-peta" class="skrin halaman peta-skrin">
+  <header class="bar">
+    <button class="ikon" data-balik aria-label="Kembali"><svg><use href="#i-balik"/></svg></button>
+    <form id="p-cari" class="cari"><input id="p-cari-teks" placeholder="Cari tempat (contoh: Sebuyau)" enterkeyhint="search"></form>
+  </header>
+  <div id="p-hasil" class="p-hasil" hidden></div>
+  <div class="peta-bekas">
+    <div id="p-peta"></div>
+    <svg class="pin-tengah"><use href="#i-pin"/></svg>
+  </div>
+  <footer class="bar-bawah p-bawah">
+    <div id="p-koordinat" class="p-koordinat"></div>
+    <button id="p-saya" class="sekunder"><svg><use href="#i-sasar"/></svg>Lokasi saya</button>
+    <button id="p-guna" class="utama">Guna lokasi ini</button>
+  </footer>
+</section>
+
+<!-- ============ REPORT ============ -->
+<section id="s-report" class="skrin halaman">
+  <header class="bar">
+    <button class="ikon" data-balik aria-label="Kembali"><svg><use href="#i-balik"/></svg></button>
+    <h1>Report</h1>
+    <button id="r-baharu" class="teks-btn">Baharu</button>
+    <button id="r-lama" class="teks-btn">Lama</button>
+  </header>
+  <div class="pratonton segi"><canvas id="r-kanvas"></canvas><div id="r-memuat" class="memuat" hidden>Menyusun…</div></div>
+  <div class="borang">
+    <p id="r-nota" class="nota" hidden></p>
+    <h2>Gambar <span id="r-bil" class="kecil"></span></h2>
+    <div id="r-senarai" class="r-senarai"></div>
+    <div class="butang-baris">
+      <button id="r-dari-app" class="sekunder">+ Gambar dalam app</button>
+      <button id="r-dari-galeri" class="sekunder">+ Dari galeri</button>
+    </div>
+    <h2>Teks report</h2>
+    <textarea id="r-teks" rows="14" placeholder="Taip report di sini, ikut format biasa." spellcheck="false"></textarea>
+    <p class="info">Saiz huruf mengecil sendiri supaya semua teks muat.</p>
+  </div>
+  <footer class="bar-bawah">
+    <button id="r-simpan" class="sekunder">Simpan</button>
+    <button id="r-hantar" class="utama wa">Hantar WhatsApp</button>
+  </footer>
+</section>
+
+<!-- ============ REPORT LAMA ============ -->
+<section id="s-lama" class="skrin halaman">
+  <header class="bar">
+    <button class="ikon" data-balik aria-label="Kembali"><svg><use href="#i-balik"/></svg></button>
+    <h1>Report lama</h1>
+  </header>
+  <div id="l-senarai" class="l-senarai"></div>
+  <p id="l-kosong" class="kosong" hidden>Belum ada report yang disimpan.</p>
+</section>
+
+<!-- Menu dan tetapan -->
+<dialog id="menu" class="helaian">
+  <div class="helaian-isi">
+    <button class="menu-item" data-pergi="#gambar">Semua gambar</button>
+    <button class="menu-item" data-pergi="#report">Report</button>
+    <button class="menu-item" data-pergi="#lama">Report lama</button>
+    <h3>Tetapan</h3>
+    <div class="segmen" id="t-selepas">
+      <span>Lepas ambil gambar</span>
+      <button data-nilai="terus">Simpan terus</button><button data-nilai="semak">Semak dulu</button>
+    </div>
+    <label class="suis"><span>Peta kecil dalam cop</span><input type="checkbox" id="t-peta"><i></i></label>
+    <div class="segmen" id="t-saiz">
+      <span>Saiz cop</span>
+      <button data-nilai="0.8">Kecil</button><button data-nilai="1">Sederhana</button><button data-nilai="1.25">Besar</button>
+    </div>
+    <p class="info" id="t-simpanan"></p>
+    <p class="info">Kamera GPS v<span id="t-versi"></span> · Peta © Esri · Alamat © OpenStreetMap</p>
+    <button class="sekunder penuh" id="t-tutup">Tutup</button>
+  </div>
+</dialog>
+
+<dialog id="dialog" class="dialog"></dialog>
+<div id="toast" class="toast" hidden></div>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
