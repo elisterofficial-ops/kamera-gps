@@ -16,6 +16,7 @@ export async function buka(blob, maks = 0) {
   const w = Math.round(bm.width * k), h = Math.round(bm.height * k);
   try {
     const kecil = await createImageBitmap(bm, { resizeWidth: w, resizeHeight: h, resizeQuality: 'high' });
+    if (kecil.width !== w || kecil.height !== h) { kecil.close?.(); throw new Error('resize diabaikan'); }
     bm.close?.();
     return kecil;
   } catch {
@@ -59,15 +60,24 @@ export function putar(sumber, darjah) {
   return c;
 }
 
+/** Kawasan gambar selepas dipotong (piksel sumber). Tanpa potongan = seluruh gambar. */
+export function kawasanPotong(sumber, potong) {
+  const W = sumber.width, H = sumber.height;
+  if (!potong || !(potong.w > 0) || !(potong.h > 0)) return { sx: 0, sy: 0, sw: W, sh: H };
+  return { sx: potong.x * W, sy: potong.y * H, sw: potong.w * W, sh: potong.h * H };
+}
+
 /**
- * Lukis gambar + cop. Pulangkan { kanvas, adaPeta }.
+ * Lukis gambar (selepas dipotong) + cop. Pulangkan { kanvas, adaPeta }.
  * petaGanti: peta kecil untuk diguna kalau peta saiz penuh gagal dimuat.
  */
 export async function gambarBercop(sumber, data, petaGanti = null) {
-  const w = sumber.width, h = sumber.height;
+  const k = kawasanPotong(sumber, data.potong);
+  const w = Math.max(1, Math.round(k.sw)), h = Math.max(1, Math.round(k.sh));
   const c = kanvas(w, h);
   const ctx = c.getContext('2d');
-  ctx.drawImage(sumber, 0, 0, w, h);
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(sumber, k.sx, k.sy, k.sw, k.sh, 0, 0, w, h);
   let peta = null;
   if (data.cop !== false && data.peta !== false && Number.isFinite(data.lat)) {
     peta = await petaKecil(data.lat, data.lon, saizPeta(w, h, data)).catch(() => null);
@@ -138,15 +148,17 @@ export async function lukisReport(gambar, teks, saiz = 2048) {
     gambar.forEach((g, i) => {
       const x = m, y = m + i * (tinggi + sela);
       const s = g.sumber;
-      // Potong gambar asal ikut nisbah slot (tengah), kemudian baru letak cop.
-      const nisbahSlot = lebarKiri / tinggi, nisbahG = s.width / s.height;
-      let sx = 0, sy = 0, sw = s.width, sh = s.height;
-      if (nisbahG > nisbahSlot) { sw = s.height * nisbahSlot; sx = (s.width - sw) * (g.data.potongX ?? 0.5); }
-      else { sh = s.width / nisbahSlot; sy = (s.height - sh) * (g.data.potongY ?? 0.5); }
+      // Ikut potongan pengguna dulu, kemudian potong tengah ikut nisbah slot, baru letak cop.
+      const k = kawasanPotong(s, g.data.potong);
+      const nisbahSlot = lebarKiri / tinggi, nisbahG = k.sw / k.sh;
+      let { sx, sy, sw, sh } = k;
+      if (nisbahG > nisbahSlot) { sw = k.sh * nisbahSlot; sx = k.sx + (k.sw - sw) / 2; }
+      else { sh = k.sw / nisbahSlot; sy = k.sy + (k.sh - sh) / 2; }
       ctx.save();
       ctx.beginPath();
       ctx.rect(x, y, lebarKiri, tinggi);
       ctx.clip();
+      ctx.imageSmoothingQuality = 'high';
       ctx.drawImage(s, sx, sy, sw, sh, x, y, lebarKiri, tinggi);
       lukisCop(ctx, x, y, lebarKiri, tinggi, { ...g.data, saiz: (g.data.saiz || 1) * 1.15 }, peta[i]);
       ctx.restore();

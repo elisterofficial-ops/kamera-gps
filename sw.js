@@ -1,18 +1,20 @@
 // Service worker: app boleh dibuka tanpa line, dan tile peta yang pernah dilihat disimpan.
 
-const VERSI = 'kgps-1.0.0';
+const VERSI = 'kgps-1.1.0';
 const TILE = 'kgps-tile';
 const FAIL = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/app.js', 'js/nav.js', 'js/ui.js', 'js/keadaan.js', 'js/kamera.js', 'js/edit.js',
-  'js/gambar.js', 'js/report.js', 'js/petapilih.js', 'js/simpanan.js', 'js/imej.js',
+  'js/gambar.js', 'js/report.js', 'js/petapilih.js', 'js/potong.js', 'js/simpanan.js', 'js/imej.js',
   'js/cop.js', 'js/peta.js', 'js/alamat.js', 'js/format.js', 'js/exif.js', 'js/db.js',
   'vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css',
-  'icons/icon-192.png', 'icons/icon-512.png',
+  'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
 ];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(VERSI).then((c) => c.addAll(FAIL)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(VERSI)
+    .then((c) => c.addAll(FAIL.map((u) => new Request(u, { cache: 'reload' }))))
+    .then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (e) => {

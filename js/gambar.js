@@ -1,14 +1,14 @@
-// Skrin Semua gambar: lihat, edit, pilih untuk report, atau padam.
+// Skrin Semua gambar: lihat, edit, pilih untuk report, simpan beberapa ke galeri, atau padam.
 
-import { $, h, toast, tanya, MB } from './ui.js';
-import { db, lupakan, tungguTulis } from './simpanan.js';
+import { $, h, toast, tanya, pilih, MB, keGaleri } from './ui.js';
+import { db, lupakan, tungguTulis, janaPenuh, tandaDisimpan } from './simpanan.js';
 import { BULAN } from './format.js';
 import { tray, togolTray, setTray } from './keadaan.js';
 import { pergi, balik, daftar } from './nav.js';
 
-let mod = 'biasa'; // biasa | report | padam
+let mod = 'biasa'; // biasa | report | padam | simpan
 let senarai = [];
-const dipadam = new Set();
+const dipilih = new Set();
 const urlKecil = new Map();
 
 function url(it) {
@@ -41,9 +41,9 @@ function lukis() {
       const pos = tray.indexOf(it.id);
       tanda = h('span', { class: 'tanda' }, pos >= 0 ? String(pos + 1) : '');
       if (pos >= 0) kelas += ' dipilih';
-    } else if (mod === 'padam') {
-      tanda = h('span', { class: 'tanda' }, dipadam.has(it.id) ? '✓' : '');
-      if (dipadam.has(it.id)) kelas += ' dipilih';
+    } else if (mod === 'padam' || mod === 'simpan') {
+      tanda = h('span', { class: 'tanda' }, dipilih.has(it.id) ? '✓' : '');
+      if (dipilih.has(it.id)) kelas += ' dipilih';
     }
     const d = new Date(it.data.masa || it.dibuat);
     anak.push(h('button', { class: kelas, onclick: () => tekan(it) },
@@ -54,14 +54,18 @@ function lukis() {
   grid.replaceChildren(...anak);
   $('#g-kosong').hidden = senarai.length > 0;
 
-  const tajuk = { biasa: 'Semua gambar', report: 'Pilih untuk report', padam: 'Pilih untuk padam' }[mod];
+  const tajuk = {
+    biasa: 'Semua gambar', report: 'Pilih untuk report', padam: 'Pilih untuk padam', simpan: 'Pilih untuk simpan',
+  }[mod];
   $('#g-tajuk').textContent = tajuk;
-  $('#g-mod').textContent = mod === 'biasa' ? 'Padam…' : '';
+  $('#g-mod').textContent = mod === 'biasa' ? 'Pilih…' : '';
   $('#g-mod').hidden = mod !== 'biasa' || !senarai.length;
   $('#g-bawah').hidden = mod === 'biasa';
-  $('#g-padam').hidden = mod !== 'padam';
-  $('#g-padam').textContent = `Padam (${dipadam.size})`;
-  $('#g-padam').disabled = !dipadam.size;
+  const b = $('#g-padam');
+  b.hidden = mod !== 'padam' && mod !== 'simpan';
+  b.className = mod === 'simpan' ? 'utama' : 'bahaya';
+  b.textContent = `${mod === 'simpan' ? 'Simpan ke galeri' : 'Padam'} (${dipilih.size})`;
+  b.disabled = !dipilih.size;
   $('#g-siap').textContent = mod === 'report' ? `Siap (${tray.length}/6)` : 'Batal';
 }
 
@@ -69,8 +73,8 @@ function tekan(it) {
   if (mod === 'biasa') { pergi(`#edit/${it.id}`); return; }
   if (mod === 'report') {
     if (!togolTray(it.id)) toast('Report boleh ada 6 gambar saja.');
-  } else if (dipadam.has(it.id)) dipadam.delete(it.id);
-  else dipadam.add(it.id);
+  } else if (dipilih.has(it.id)) dipilih.delete(it.id);
+  else dipilih.add(it.id);
   lukis();
 }
 
@@ -83,7 +87,7 @@ async function info() {
 daftar('gambar', {
   async buka(_, q) {
     mod = q.get('pilih') ? 'report' : 'biasa';
-    dipadam.clear();
+    dipilih.clear();
     await tungguTulis();
     senarai = await db.semua('gambar');
     lukis();
@@ -91,21 +95,59 @@ daftar('gambar', {
   },
 });
 
-$('#g-mod').addEventListener('click', () => { mod = 'padam'; dipadam.clear(); lukis(); });
+$('#g-mod').addEventListener('click', async () => {
+  const m = await pilih('Pilih beberapa gambar untuk:', [
+    { label: 'Simpan ke galeri', nilai: 'simpan', kelas: 'utama' },
+    { label: 'Padam dari app', nilai: 'padam', kelas: 'bahaya' },
+    { label: 'Batal', nilai: null },
+  ]);
+  if (!m) return;
+  mod = m;
+  dipilih.clear();
+  // Untuk simpan: pilih siap-siap gambar yang belum masuk galeri.
+  if (m === 'simpan') senarai.filter((it) => !it.disimpan).forEach((it) => dipilih.add(it.id));
+  lukis();
+});
 
 $('#g-siap').addEventListener('click', () => {
   if (mod === 'report') { balik(); return; }
-  mod = 'biasa'; dipadam.clear(); lukis();
+  mod = 'biasa'; dipilih.clear(); lukis();
 });
 
+async function simpanDipilih() {
+  const pilihan = senarai.filter((it) => dipilih.has(it.id));
+  const b = $('#g-padam');
+  b.disabled = true;
+  const fail = [];
+  try {
+    for (const [i, it] of pilihan.entries()) {
+      b.textContent = `Menyediakan ${i + 1}/${pilihan.length}…`;
+      fail.push(await janaPenuh(it));
+    }
+  } catch (e) {
+    toast(`Gagal sediakan gambar: ${e.message}`);
+    lukis();
+    return;
+  }
+  b.textContent = 'Menyimpan…';
+  const hasil = await keGaleri(fail);
+  if (hasil !== 'disimpan') { lukis(); return; }
+  for (const it of pilihan) await tandaDisimpan(it);
+  dipilih.clear();
+  mod = 'biasa';
+  lukis();
+  toast(`${pilihan.length} gambar disimpan ke galeri.`);
+}
+
 $('#g-padam').addEventListener('click', async () => {
-  const n = dipadam.size;
+  if (mod === 'simpan') { await simpanDipilih(); return; }
+  const n = dipilih.size;
   if (!n) return;
   if (!await tanya(`Padam ${n} gambar dari app?\nSalinan yang dah disimpan dalam galeri tidak terjejas.`, { ya: 'Padam', bahaya: true })) return;
-  for (const id of dipadam) { await db.padam('gambar', id); lupakan(id); }
-  setTray(tray.filter((id) => !dipadam.has(id)));
-  senarai = senarai.filter((it) => !dipadam.has(it.id));
-  dipadam.clear();
+  for (const id of dipilih) { await db.padam('gambar', id); lupakan(id); }
+  setTray(tray.filter((id) => !dipilih.has(id)));
+  senarai = senarai.filter((it) => !dipilih.has(it.id));
+  dipilih.clear();
   mod = 'biasa';
   lukis();
   info();

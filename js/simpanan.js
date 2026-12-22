@@ -4,12 +4,18 @@ import * as db from './db.js';
 import { buka, gambarBercop, gambarKecil, keBlob } from './imej.js';
 import { tulisExif, bacaExif } from './exif.js';
 import { namaFail } from './format.js';
-import { muatTurun } from './ui.js';
+import { keGaleri } from './ui.js';
 import { cariAlamat } from './alamat.js';
 
 const cacheBuka = new Map(); // id+maks -> Promise<ImageBitmap>
 
-export function bukaGambar(item, maks) {
+/**
+ * Buka gambar asal (dikecilkan ke maks px). Kalau gambar dipotong, dibuka lebih besar
+ * supaya bahagian yang tinggal masih tajam (ikutPotong = false untuk skrin potong).
+ */
+export function bukaGambar(item, maks, ikutPotong = true) {
+  const p = ikutPotong && item.data?.potong;
+  if (p && p.w > 0 && p.h > 0) maks = Math.min(4096, Math.round(maks / Math.max(p.w, p.h)));
   const k = `${item.id}:${maks}`;
   if (!cacheBuka.has(k)) {
     const p = buka(item.asal, maks);
@@ -70,19 +76,33 @@ export function kemasGambar(item) {
   return p;
 }
 
-/** Jana JPEG saiz penuh bercop dengan EXIF, dan muat turun ke galeri. */
-export async function simpanKeGaleri(item, petaGanti = null) {
+/** Sediakan JPEG saiz penuh bercop dengan EXIF (belum disimpan ke galeri). */
+export async function janaPenuh(item, petaGanti = null) {
   const bm = await buka(item.asal, 4096);
   const { kanvas, adaPeta } = await gambarBercop(bm, item.data, petaGanti);
   bm.close?.();
   let blob = await keBlob(kanvas, 0.92);
   blob = await tulisExif(blob, item.data).catch(() => blob);
-  muatTurun(blob, namaFail('KameraGPS', item.data.masa || Date.now()));
   item.kecil = await gambarKecil(kanvas, 360).catch(() => item.kecil);
-  item.disimpan = true;
+  kanvas.width = kanvas.height = 0; // lepaskan memori segera (penting di iPhone)
   await db.simpan('gambar', item);
   const perluPeta = item.data.cop !== false && item.data.peta !== false && Number.isFinite(item.data.lat);
-  return { adaPeta: adaPeta || !perluPeta };
+  return { blob, nama: namaFail('KameraGPS', item.data.masa || Date.now()), adaPeta: adaPeta || !perluPeta };
+}
+
+/** Tandakan gambar dah masuk galeri telefon. */
+export async function tandaDisimpan(item) {
+  item.disimpan = true;
+  const terkini = await db.ambil('gambar', item.id);
+  if (terkini) { terkini.disimpan = true; await db.simpan('gambar', terkini); }
+}
+
+/** Sediakan gambar penuh dan simpan ke galeri. Pulangkan { adaPeta, hasil: 'disimpan' | 'batal' }. */
+export async function simpanKeGaleri(item, petaGanti = null) {
+  const j = await janaPenuh(item, petaGanti);
+  const hasil = await keGaleri([j]);
+  if (hasil === 'disimpan') await tandaDisimpan(item);
+  return { adaPeta: j.adaPeta, hasil };
 }
 
 /**

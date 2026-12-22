@@ -1,7 +1,7 @@
 // Skrin Report: gambar bertindan di kiri, teks yang ditaip sendiri di kanan.
 // App tidak menulis teks report: pengguna taip ikut format yang ditetapkan.
 
-import { $, h, toast, tanya, pilih, debounce, muatTurun, kongsi, pilihFail } from './ui.js';
+import { $, h, toast, tanya, pilih, debounce, kongsi, pilihFail, keGaleri, iOS } from './ui.js';
 import { db, bukaGambar, importFail, tungguTulis } from './simpanan.js';
 import { lukisReport, gambarKecil, keBlob } from './imej.js';
 import { tarikhCop, namaFail } from './format.js';
@@ -176,7 +176,8 @@ $('#r-lama').addEventListener('click', () => pergi('#lama'));
 $('#r-simpan').addEventListener('click', async () => {
   const s = await pastiSedia();
   if (!s.blob) return;
-  muatTurun(s.blob, namaFail('Report', Date.now()));
+  const hasil = await keGaleri([{ blob: s.blob, nama: namaFail('Report', Date.now()) }]);
+  if (hasil !== 'disimpan') return;
   await simpanRekod(s);
   toast('Report disimpan ke galeri.');
 });
@@ -190,13 +191,17 @@ $('#r-hantar').addEventListener('click', async () => {
   try { hasil = await kongsi(s.blob, nama); } catch (e) { toast(`Gagal kongsi: ${e.message}`); return; }
   if (hasil === 'batal') return;
   if (hasil === 'tekan-lagi') { toast('Report dah siap. Tekan Hantar WhatsApp sekali lagi.'); return; }
-  muatTurun(s.blob, nama);
-  await simpanRekod(s);
   if (hasil === 'tiada') {
+    await keGaleri([{ blob: s.blob, nama }]);
+    await simpanRekod(s);
     toast('Perkongsian tidak disokong di sini. Report disimpan ke galeri; hantar dari galeri.');
     return;
   }
-  toast('Report dihantar dan disimpan dalam galeri.', { butang: 'Report baharu', tindakan: kosongkan });
+  // Android: salinan juga masuk galeri. iPhone: tak boleh tanpa tekan lagi; salinan ada dalam Report lama.
+  if (!iOS) await keGaleri([{ blob: s.blob, nama }]);
+  await simpanRekod(s);
+  toast(iOS ? 'Report dihantar. Salinan ada dalam Report lama.' : 'Report dihantar dan disimpan dalam galeri.',
+    { butang: 'Report baharu', tindakan: kosongkan });
 });
 
 // ---------- Report lama ----------

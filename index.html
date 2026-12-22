@@ -8,7 +8,12 @@
   <title>Kamera GPS</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png">
-  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Kamera GPS">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="format-detection" content="telephone=no">
   <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
@@ -22,6 +27,7 @@
   <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 22s7-7.2 7-12.5A7 7 0 0 0 5 9.5C5 14.8 12 22 12 22z" fill="currentColor"/><circle cx="12" cy="9.5" r="2.6" fill="#000"/></symbol>
   <symbol id="i-report" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3v18M14.5 8h4M14.5 12h4M14.5 16h3" stroke="currentColor" stroke-width="2"/></symbol>
   <symbol id="i-padam" viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+  <symbol id="i-potong" viewBox="0 0 24 24"><path d="M6 2v16h16M2 6h16v16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-sasar" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4" stroke="currentColor" stroke-width="2"/></symbol>
 </svg>
 
@@ -80,6 +86,7 @@
   </header>
   <div class="pratonton"><canvas id="e-kanvas"></canvas><div id="e-memuat" class="memuat" hidden>Memuat…</div></div>
   <div class="borang">
+    <button id="e-potong" class="sekunder penuh"><svg><use href="#i-potong"/></svg><span id="e-potong-teks">Potong / besarkan gambar</span></button>
     <p id="e-nota" class="nota" hidden></p>
     <label class="suis"><span>Cop pada gambar</span><input type="checkbox" id="e-cop"><i></i></label>
     <div id="e-medan">
@@ -107,6 +114,39 @@
   <footer class="bar-bawah">
     <button id="e-lagi" class="sekunder">Siap</button>
     <button id="e-simpan" class="utama">Simpan ke galeri</button>
+  </footer>
+</section>
+
+<!-- ============ POTONG / BESARKAN ============ -->
+<section id="s-potong" class="skrin halaman potong-skrin">
+  <header class="bar">
+    <button class="ikon" data-balik aria-label="Batal"><svg><use href="#i-balik"/></svg></button>
+    <h1>Potong gambar</h1>
+    <button id="k-semula" class="teks-btn">Set semula</button>
+  </header>
+  <div id="k-pentas" class="k-pentas">
+    <canvas id="k-kanvas"></canvas>
+    <div id="k-bingkai" class="k-bingkai"><i></i><i></i></div>
+  </div>
+  <div class="k-kawalan">
+    <p class="k-petua">Seret gambar untuk alih. Cubit atau guna slider untuk besarkan.</p>
+    <div class="k-zum">
+      <span>−</span>
+      <input id="k-zum" type="range" min="1" max="6" step="0.01" value="1" aria-label="Besarkan">
+      <span>+</span>
+    </div>
+    <div id="k-nisbah" class="k-nisbah">
+      <button data-nisbah="asal">Asal</button>
+      <button data-nisbah="4:3">4:3</button>
+      <button data-nisbah="3:2">3:2</button>
+      <button data-nisbah="16:9">16:9</button>
+      <button data-nisbah="1:1">1:1</button>
+      <button data-nisbah="3:4">3:4</button>
+    </div>
+  </div>
+  <footer class="bar-bawah">
+    <button class="sekunder" data-balik>Batal</button>
+    <button id="k-siap" class="utama">Siap</button>
   </footer>
 </section>
 

@@ -5,6 +5,9 @@ import { tarikhCop, koordinatCop } from './format.js';
 
 export const FON = 'Roboto, "Segoe UI", Arial, sans-serif';
 
+/** Kelegapan peta kecil (0 = hilang, 1 = penuh). */
+export const LEGAP_PETA = 0.6;
+
 /** Saiz peta kecil (px) untuk kawasan w x h. */
 export function saizPeta(w, h, data) {
   return Math.round(Math.min(w, h) * 0.22 * (data.saiz || 1));
@@ -32,10 +35,10 @@ export function lukisCop(ctx, x, y, w, h, data, peta) {
   const petaKiri = s * 0.026, petaBawah = s * 0.031;
 
   if (petaS) {
+    // Peta separuh lutsinar (gambar di belakang nampak), ikut contoh pengguna.
     const px = x + petaKiri, py = y + h - petaBawah - petaS;
     ctx.save();
-    ctx.shadowColor = 'rgba(0,0,0,0.35)';
-    ctx.shadowBlur = s * 0.006;
+    ctx.globalAlpha = LEGAP_PETA;
     ctx.drawImage(peta, px, py, petaS, petaS);
     ctx.restore();
   }

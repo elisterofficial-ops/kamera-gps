@@ -15,6 +15,9 @@
   color-scheme: dark;
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+/* iPhone: elak menu tekan lama pada gambar dan butang */
+button, img, canvas, video { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 html, body { margin: 0; height: 100%; background: var(--bg); color: var(--teks);
   font: 16px/1.4 Roboto, "Segoe UI", system-ui, sans-serif; overscroll-behavior: none; }
 button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
@@ -175,6 +178,23 @@ textarea { resize: vertical; line-height: 1.45; min-height: 220px; }
 .p-hasil button { display: block; width: 100%; text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--garis); font-size: 14px; }
 .p-bawah { flex-wrap: wrap; }
 .p-koordinat { flex: 1 0 100%; font-size: 14px; color: var(--pudar); text-align: center; }
+
+/* ---------- potong / besarkan ---------- */
+.potong-skrin { background: #000; }
+.k-pentas { position: relative; flex: 1; overflow: hidden; touch-action: none; cursor: grab; }
+.k-pentas:active { cursor: grabbing; }
+#k-kanvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.k-bingkai { position: absolute; border: 2px solid #fff; box-shadow: 0 0 0 100vmax rgba(0,0,0,.6); pointer-events: none; }
+.k-bingkai i { position: absolute; border: 0 solid rgba(255,255,255,.35); }
+.k-bingkai i:first-child { left: 33.33%; right: 33.33%; top: 0; bottom: 0; border-width: 0 1px; }
+.k-bingkai i:last-child { top: 33.33%; bottom: 33.33%; left: 0; right: 0; border-width: 1px 0; }
+.k-kawalan { flex: none; padding: 10px 16px 4px; background: var(--bg); display: flex; flex-direction: column; gap: 10px; }
+.k-petua { margin: 0; font-size: 13px; color: var(--pudar); text-align: center; }
+.k-zum { display: flex; align-items: center; gap: 12px; font-size: 22px; font-weight: 700; color: var(--pudar); }
+.k-zum input { flex: 1; padding: 0; border: 0; background: none; accent-color: var(--utama); height: 32px; }
+.k-nisbah { display: flex; gap: 6px; overflow-x: auto; }
+.k-nisbah button { flex: 1 0 auto; min-width: 52px; min-height: 40px; border-radius: 9px; background: var(--kad2); font-weight: 600; font-size: 14px; }
+.k-nisbah button.pilih { background: var(--utama); color: #fff; }
 
 /* ---------- helaian, dialog, toast ---------- */
 dialog { color: var(--teks); }

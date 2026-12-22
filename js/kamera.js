@@ -1,6 +1,6 @@
 // Kamera: pratonton langsung dengan cop, ambil gambar, betulkan orientasi.
 
-import { $ } from './ui.js';
+import { $, iOS, TETAPAN_IZIN } from './ui.js';
 import { gps, tetapan } from './keadaan.js';
 import { lukisCop, saizPeta } from './cop.js';
 import { petaKecil } from './peta.js';
@@ -16,11 +16,26 @@ let lampuOn = false;
 let tLapisan = null;
 
 // ---------- orientasi peranti (untuk telefon yang auto-rotate dimatikan) ----------
+// Android: telefon tegak beri y ≈ +9.8. iPhone beri tanda terbalik (y ≈ -9.8).
+// Tanda dikesan sendiri dari bacaan semasa telefon dipegang tegak (keadaan paling biasa).
 let graviti = { x: 0, y: 9.8 };
+let undiTanda = 0; // > 0 macam Android, < 0 terbalik
 window.addEventListener('devicemotion', (e) => {
   const g = e.accelerationIncludingGravity;
-  if (g && g.x != null && g.y != null) graviti = { x: g.x, y: g.y };
+  if (!g || g.x == null || g.y == null) return;
+  if (Math.abs(g.y) > 7 && Math.abs(g.x) < 4) undiTanda = Math.max(-50, Math.min(50, undiTanda + (g.y > 0 ? 1 : -1)));
+  const s = undiTanda ? Math.sign(undiTanda) : (iOS ? -1 : 1);
+  graviti = { x: g.x * s, y: g.y * s };
 });
+
+/** iPhone perlu izin untuk sensor gerakan; mesti diminta semasa butang ditekan. */
+let izinGerakDiminta = false;
+export function mintaIzinGerak() {
+  const D = window.DeviceMotionEvent;
+  if (izinGerakDiminta || typeof D?.requestPermission !== 'function') return;
+  izinGerakDiminta = true;
+  D.requestPermission().catch(() => {});
+}
 function sudutPeranti() {
   const { x, y } = graviti;
   if (Math.abs(x) < 5 && Math.abs(y) < 5) return null; // telefon terbaring
@@ -47,7 +62,7 @@ export async function mulaKamera() {
     });
   } catch (e) {
     tunjukRalat(e.name === 'NotAllowedError'
-      ? 'Kebenaran kamera ditolak. Benarkan kamera untuk app ini dalam tetapan Chrome, kemudian tekan Cuba lagi.'
+      ? `Kebenaran kamera ditolak. Benarkan kamera dalam ${TETAPAN_IZIN}, kemudian tekan Cuba lagi.`
       : 'Kamera tidak dapat dibuka. Mungkin app lain sedang guna kamera.');
     return false;
   }

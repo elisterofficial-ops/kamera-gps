@@ -1,18 +1,21 @@
 // Kamera GPS: sambung semua skrin.
 
-import { $, $$, toast, pilihFail, MB } from './ui.js';
+import { $, $$, toast, pilihFail, MB, iOS, keGaleri, TETAPAN_IZIN } from './ui.js';
 import { daftar, pergi, render, skrinSemasa } from './nav.js';
 import {
   VERSI, tetapan, simpanTetapan, gps, mulaGps, bilaGpsBerubah, gpsSegar,
   tray, togolTray, bilaTrayBerubah, alamatSemasa,
 } from './keadaan.js';
-import { mulaKamera, hentiKamera, tukarKamera, togolLampu, tangkap, dataSemasa, lukisLapisan, kameraHidup } from './kamera.js';
-import { db, gambarBaru, simpanKeGaleri, importFail } from './simpanan.js';
+import {
+  mulaKamera, hentiKamera, tukarKamera, togolLampu, tangkap, dataSemasa, lukisLapisan, kameraHidup, mintaIzinGerak,
+} from './kamera.js';
+import { db, gambarBaru, simpanKeGaleri, janaPenuh, tandaDisimpan, importFail } from './simpanan.js';
 import { editGiliran } from './edit.js';
 import { koordinatCop } from './format.js';
 import './gambar.js';
 import './report.js';
 import './petapilih.js';
+import './potong.js';
 
 // ---------- Skrin kamera ----------
 daftar('kamera', {
@@ -47,7 +50,7 @@ $('#b-gps').addEventListener('click', () => {
     const alamat = gps.alamat.length ? gps.alamat.join(', ') : 'alamat belum dapat (perlu line internet)';
     toast(`Ketepatan ±${Math.round(gps.ketepatan)} m. ${koordinatCop(gps.lat, gps.lon)}. ${alamat}.`, { lama: 6000 });
   } else if (gps.status === 'tolak') {
-    toast('Lokasi ditolak. Buka tetapan Chrome > Tetapan tapak > Lokasi, benarkan untuk app ini, kemudian buka semula app.', { lama: 8000 });
+    toast(`Lokasi ditolak. Benarkan lokasi dalam ${TETAPAN_IZIN}, kemudian buka semula app.`, { lama: 9000 });
   } else {
     toast('Sedang mencari GPS. Pastikan Lokasi telefon dihidupkan dan cuba di kawasan terbuka.', { lama: 6000 });
   }
@@ -82,15 +85,30 @@ async function prosesGambar(blob, data) {
     pergi(`#edit/${item.id}`);
     return;
   }
+  let tambahan = '';
+  if (!Number.isFinite(data.lat)) tambahan = ' Tiada lokasi (GPS belum dapat).';
+  if (!masuk) tambahan += ' Report dah penuh (6 gambar), gambar ini tak dimasukkan.';
+
+  if (iOS) {
+    // iPhone tak benarkan simpan ke Photos tanpa tekan butang: sediakan dulu, simpan bila ditekan.
+    const j = await janaPenuh(item);
+    kemasReportBtn();
+    const peta = j.adaPeta ? '' : ' Tanpa peta kecil (tiada line).';
+    toast(`Gambar sedia dalam app.${peta}${tambahan}`, {
+      butang: 'Simpan ke Photos',
+      tindakan: async () => { if (await keGaleri([j]) === 'disimpan') await tandaDisimpan(item); },
+    });
+    return;
+  }
+
   const { adaPeta } = await simpanKeGaleri(item);
   kemasReportBtn();
-  let mesej = adaPeta ? 'Disimpan ke galeri.' : 'Disimpan tanpa peta kecil (tiada line).';
-  if (!Number.isFinite(data.lat)) mesej = 'Disimpan tanpa lokasi (GPS belum dapat).';
-  if (!masuk) mesej += ' Report dah penuh (6 gambar), gambar ini tak dimasukkan.';
+  const mesej = (adaPeta ? 'Disimpan ke galeri.' : 'Disimpan tanpa peta kecil (tiada line).') + tambahan;
   toast(mesej, { butang: 'Edit', tindakan: () => pergi(`#edit/${item.id}`) });
 }
 
 $('#b-tangkap').addEventListener('click', async () => {
+  mintaIzinGerak(); // iPhone: izin sensor gerakan (untuk gambar melintang bila putaran skrin dikunci)
   if (sibuk || !kameraHidup()) return;
   sibuk = true;
   const b = $('#b-tangkap');

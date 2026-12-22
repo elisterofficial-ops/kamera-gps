@@ -1,6 +1,6 @@
 // Skrin Edit cop: semua maklumat cop boleh diubah selepas gambar diambil.
 
-import { $, $$, toast, tanya, debounce } from './ui.js';
+import { $, $$, toast, tanya, debounce, TETAPAN_IZIN } from './ui.js';
 import { db, bukaGambar, kemasGambar, simpanKeGaleri, lupakan, tungguTulis } from './simpanan.js';
 import { gambarBercop } from './imej.js';
 import { keInputMasa, dariInputMasa } from './format.js';
@@ -38,6 +38,7 @@ function isiBorang() {
   $('#e-peta').checked = d.peta !== false;
   $$('#e-saiz button').forEach((b) => b.classList.toggle('pilih', +b.dataset.saiz === (d.saiz || 1)));
   $('#e-report').checked = dalamTray(item.id);
+  $('#e-potong-teks').textContent = d.potong ? 'Ubah potongan gambar (dah dipotong)' : 'Potong / besarkan gambar';
 
   const nota = [];
   const ni = item.notaImport || [];
@@ -171,7 +172,7 @@ $('#e-report').addEventListener('change', (e) => {
 
 $('#e-gps').addEventListener('click', () => {
   if (gps.status !== 'ada') {
-    toast(gps.status === 'tolak' ? 'Lokasi ditolak. Benarkan lokasi untuk app ini dalam tetapan Chrome.' : 'GPS belum dapat. Tunggu sekejap di kawasan terbuka.');
+    toast(gps.status === 'tolak' ? `Lokasi ditolak. Benarkan lokasi dalam ${TETAPAN_IZIN}.` : 'GPS belum dapat. Tunggu sekejap di kawasan terbuka.');
     return;
   }
   letakLokasi(gps.lat, gps.lon, gps.alamat);
@@ -207,6 +208,13 @@ $('#e-padam').addEventListener('click', async () => {
 
 $('#e-lagi').addEventListener('click', seterusnya);
 
+$('#e-potong').addEventListener('click', async () => {
+  if (!item) return;
+  bacaBorang();
+  await simpanSekarang();
+  pergi(`#potong/${item.id}`);
+});
+
 $('#e-simpan').addEventListener('click', async () => {
   if (!item) return;
   const b = $('#e-simpan');
@@ -215,7 +223,8 @@ $('#e-simpan').addEventListener('click', async () => {
     bacaBorang();
     berubah = true;
     await simpanSekarang();
-    const { adaPeta } = await simpanKeGaleri(item);
+    const { adaPeta, hasil } = await simpanKeGaleri(item);
+    if (hasil !== 'disimpan') { toast('Belum disimpan ke galeri.'); return; }
     toast(adaPeta ? 'Disimpan ke galeri.' : 'Disimpan tanpa peta kecil (tiada line). Simpan semula bila ada line.');
     await seterusnya();
   } catch (e) {

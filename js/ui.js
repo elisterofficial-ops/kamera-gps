@@ -1,6 +1,15 @@
 // Bantuan antara muka: pilih elemen, toast, kotak soalan, simpan/kongsi fail.
 
 export const $ = (s, el = document) => el.querySelector(s);
+
+/** iPhone / iPad (iPad baharu mengaku Mac, tapi ada skrin sentuh). */
+export const iOS = /iP(hone|ad|od)/.test(navigator.userAgent)
+  || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+/** Tempat tetapan kebenaran, ikut jenis telefon. */
+export const TETAPAN_IZIN = iOS
+  ? 'Tetapan iPhone > Privasi > Perkhidmatan Lokasi / Kamera (Safari), atau tekan "aA" di bar alamat Safari'
+  : 'tetapan Chrome > Tetapan tapak';
 export const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 
 export function h(tag, attr = {}, ...anak) {
@@ -72,7 +81,42 @@ export function muatTurun(blob, nama) {
   setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
 
-/** Buka senarai kongsi Android (pilih WhatsApp). Pulangkan 'dikongsi' | 'batal' | 'tiada'. */
+/**
+ * Simpan gambar ke galeri telefon. senarai: [{ blob, nama }].
+ * Android: muat turun (masuk album Download). iPhone: buka senarai kongsi, pilih "Simpan Imej".
+ * Pulangkan 'disimpan' | 'batal'.
+ */
+export async function keGaleri(senarai) {
+  const muat = () => { senarai.forEach((f) => muatTurun(f.blob, f.nama)); return 'disimpan'; };
+  if (!iOS) return muat();
+  const fail = senarai.map((f) => new File([f.blob], f.nama, { type: 'image/jpeg' }));
+  if (!navigator.canShare?.({ files: fail })) return muat();
+  const kongsiSemua = () => navigator.share({ files: fail }).then(() => 'disimpan', (e) => {
+    if (e.name === 'NotAllowedError') return 'tekan-lagi';
+    return 'batal';
+  });
+  const r = await kongsiSemua();
+  if (r !== 'tekan-lagi') return r;
+  // Masa tekan butang dah tamat semasa gambar disediakan: minta tekan sekali lagi.
+  return new Promise((ok) => {
+    const d = $('#dialog');
+    let tekan = false;
+    const apa = fail.length > 1 ? `${fail.length} gambar` : 'Gambar';
+    d.replaceChildren(
+      h('p', {}, `${apa} dah sedia. Tekan Simpan, kemudian pilih "Simpan Imej" (Save Image).`),
+      h('div', { class: 'dialog-butang' },
+        h('button', { class: 'sekunder', onclick: () => d.close() }, 'Batal'),
+        h('button', {
+          class: 'utama',
+          onclick: () => { tekan = true; const p = kongsiSemua(); d.close(); p.then(ok); },
+        }, 'Simpan')),
+    );
+    d.onclose = () => { if (!tekan) ok('batal'); };
+    d.showModal();
+  });
+}
+
+/** Buka senarai kongsi telefon (pilih WhatsApp). Pulangkan 'dikongsi' | 'batal' | 'tekan-lagi' | 'tiada'. */
 export async function kongsi(blob, nama) {
   const fail = new File([blob], nama, { type: 'image/jpeg' });
   if (!navigator.canShare || !navigator.canShare({ files: [fail] })) return 'tiada';
